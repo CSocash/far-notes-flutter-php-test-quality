@@ -12,7 +12,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, CODE-01 and CODE-02) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, and CODE-01 to CODE-03) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -59,7 +59,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 |---|---|---|---|
 | **CODE-01** | Fixtures | Each test gets its own clean setup and cleans up after itself | Reliability and realism |
 | **CODE-02** | Parametrization | The same check on many inputs is one test with a list of inputs | Clarity |
-| CODE-03 | Markers | Labels such as `smoke` and `mobile` are registered and accurate | Clarity |
+| **CODE-03** | Markers | Labels such as `smoke` and `mobile` are registered and accurate | Clarity |
 | CODE-04 | No duplication | Values and helpers are defined once | Clarity |
 | CODE-05 | Linting | A tool catches code mistakes automatically | Reliability and realism |
 
@@ -1087,3 +1087,55 @@ Scored by AI from pytest's list of tests and from reading the code at `baseline`
 | The expected result is part of the case, and is a real check | TC-519 lists the heading expected after each key | TC-206's cases are functions that return their own check, and two of those checks always pass | Partly meets | Replace the two checks that always pass (API-03), and state what each case should leave unchanged |
 
 **Judgment call (agreed):** TC-129 and TC-208 stay as two tests. They overlap, but they check different scenarios: how long the cookie lasts, and whether scripts can read it.
+
+### CODE-03: Markers
+
+A marker is a label on a test, such as `smoke`, so that a group of tests can be run or reported together.
+
+**Rule:** Every label on a test is registered, spelled correctly and true, so that running a group runs exactly the tests people expect.
+
+Good markers:
+
+- are registered with a description, and a misspelled one stops the run
+- are applied automatically where possible, such as from the folder
+- say what the test really does, not what it's related to
+- label a known bug as an expected failure, with a reason, and fail when the bug is fixed so the label gets removed
+
+**Category:** clarity.
+
+**Applies to:** each property of the whole Python suite. Results are scored as in CODE-01.
+
+**Source:** pytest documentation (markers, and expected failures).
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Properties that meet it** | **4 of 7** | Not measured yet |
+| … partly meet / don't meet | 0 / 3 | Not measured yet |
+| **Faults handled** | 0 of 1 run so far | Not run yet |
+
+**Faults, chosen before any test is improved:**
+
+1. A P0 test is marked `smok`, a misspelling of `smoke`. **Baseline confirmed on 2026-11-29**, with this project's `pytest.ini` and stand-in tests in a throwaway folder: the mislabeled test was left out of the `smoke` group, and the run passed with a warning. With `--strict-markers`, the run stopped and named the marker.
+2. The sign-in bug is fixed, but its test is still labeled as an expected failure. The baseline is expected to pass without anyone noticing. The improved suite should fail until the label is removed.
+
+#### Baseline result for each property
+
+Scored by AI from pytest's list of tests, the runs named here, and reading the code at `baseline`.
+
+| What must be true | Example that passes | Example that falls short | Result | Plan |
+|---|---|---|---|---|
+| Every marker in use is registered with a description | All 93 tests load when pytest is told to refuse unregistered markers | None | Meets | None needed |
+| A test's layer is labeled correctly | `pytest_collection_modifyitems` adds `api`, `component`, `e2e` or `device` from the test's folder | None | Meets | None needed |
+| The `smoke` group includes every P0 scenario | All 23 P0 scenarios have a `smoke` test, along with TC-006 and TC-010 as core journeys | None | Meets | None needed |
+| Tests that need special equipment don't run by accident | The two device tests are left out unless `--run-device` is given | None | Meets | None needed |
+| A misspelled marker stops the run | None | With `smok` typed instead of `smoke`, the test was left out of the `smoke` group with only a warning | Doesn't meet | Add `--strict-markers` to `pytest.ini` |
+| The `mobile` label means a test of the iOS or Android app, as its description says | TC-022 and TC-023 run the real apps | The other 13 of the 15 tests don't: 4 check the website's phone layout in Chromium, such as TC-521, and 9 check the API, such as TC-231 | Doesn't meet | Keep `mobile` for the two device tests. Label the phone layout tests `phone_web`, and the tests of how the API treats the app `app_api` |
+| A known bug is labeled as an expected failure, and the label must be removed once it's fixed | None | The suite has no expected failures and no setting for them, although the sign-in bug needs one | Doesn't meet | Add `xfail_strict = true` to `pytest.ini`, and give every expected failure a reason that names the bug |
+
+**Judgment calls (agreed):**
+
+- The new labels move 13 tests out of "Mobile" in the Allure report. "Mobile" then shows only the two device tests, when they're run.
+- The `smoke` group stays large (56 of the 91 tests in a normal run), because the whole run takes about 11 seconds.
