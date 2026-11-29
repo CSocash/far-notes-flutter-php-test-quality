@@ -11,7 +11,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, and API-01 to API-04) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, and SEC-01) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -47,7 +47,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 
 | Rule | Name | What it's about | Category |
 |---|---|---|---|
-| SEC-01 | Authentication | Wrong credentials gain nothing; right ones gain only that user's access | Outcome |
+| **SEC-01** | Authentication | Wrong credentials gain nothing; right ones gain only that user's access | Outcome |
 | SEC-02 | Sessions | Sessions work while valid, and stop after logout, reset or expiry | Outcome |
 | SEC-03 | Access control | Users can't read or change anyone else's data or protected items | Outcome |
 | SEC-04 | Injection | Harmful input is handled as plain data and never run | Input coverage |
@@ -732,3 +732,68 @@ Scored by AI from reading the code and tests at `baseline`. The JSON content typ
 | Request body must be valid JSON. | 400 | Any with a body | None | Doesn't meet | Automate TC-317 |
 | Invalid request URL. | 400 | Any | None | Doesn't meet | Record |
 | An unexpected server error occurred. | 500 | Any | None | Doesn't meet | Record: hard to cause safely |
+
+### SEC-01: Authentication
+
+**Rule:** Wrong credentials gain nothing, right credentials open only that person's account, and the answer reveals nothing about anyone else's.
+
+A good authentication test:
+
+- proves that a refused person is still signed out: no cookie or token, and `GET /api/auth/me` says so
+- includes a control: the same request with the right password works, so the refusal has only one cause
+- tries near misses: empty, missing, wrong type, extra spaces, different case, an old password
+- checks that the refusal is the same whether or not the account exists
+- checks that guessing is limited, and that the right password doesn't get around the limit
+
+**Category:** outcome.
+
+**Applies to:** each way authentication could fail. Whether the response looks right belongs to the API rules.
+
+| Result | When |
+|---|---|
+| Meets | Fully proved |
+| Partly meets | Some of it is proved |
+| Doesn't meet | No API or E2E test proves it |
+
+**Source:** OWASP ASVS (authentication), OWASP WSTG (authentication and identity testing), and OWASP API2:2023.
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Protections that meet it** | **2 of 12** | Not measured yet |
+| … partly meet / don't meet | 4 / 6 | Not measured yet |
+| **Deliberate bugs caught** | Not run yet | Not run yet |
+
+**Deliberate bugs, chosen before any test is improved:**
+
+1. A wrong password gets 401, but a working session cookie too (TC-215). Also used for API-01.
+2. Asking for a reset link answers differently for an unknown email (TC-130).
+
+API-03's first bug, the reset that doesn't change the password, covers the old-password row.
+
+#### Baseline result for each protection
+
+Scored by AI from reading the code and tests at `baseline`.
+
+| What must be true | Endpoint | A test that proves it | What isn't proved | Result | Plan |
+|---|---|---|---|---|---|
+| A wrong password doesn't sign you in | `POST /api/auth/login` | TC-215 checks the refusal | No check for a cookie, or that the user is still out | Partly meets | Improve TC-215 |
+| An unknown user can't sign in | `POST /api/auth/login` | TC-213 also checks for no cookie | TC-301 doesn't; neither checks `me` | Partly meets | Improve TC-213 and 301 |
+| An empty, missing or non-text password doesn't sign you in | `POST /api/auth/login` | None (TC-302 checks only that the website's form blocks it) | Everything; known bug: answers 200 | Doesn't meet | Improve TC-301 |
+| An almost-right password is refused | `POST /api/auth/login` | TC-406: without its spaces, it's refused | Checks only the status; different case isn't tried | Partly meets | Improve TC-406 |
+| The right password opens only that person's account | `POST /api/auth/login` | TC-002 shows their username; TC-131 shows separate lists | – | Meets | – |
+| The old password stops working after a reset | `POST /api/auth/login`, after `POST /api/auth/reset-password` | None (TC-126 never tries a password) | Everything | Doesn't meet | Improve TC-126 |
+| Creating an account doesn't sign you in | `POST /api/auth/register` | None | Everything | Doesn't meet | Automate TC-123 |
+| Sign-in doesn't reveal which accounts exist | `POST /api/auth/login` | TC-215: the same message either way | Response time only warns, and never fails | Partly meets | Keep as a warning |
+| Asking for a reset link doesn't reveal which accounts exist | `POST /api/auth/forgot-password` | None | Everything | Doesn't meet | Automate TC-130 |
+| Password guessing is limited | `POST /api/auth/login` | TC-217: blocked on the 9th try, even with the right password | – | Meets | – |
+| Creating accounts and asking for links are limited | `POST /api/auth/register`, `POST /api/auth/forgot-password` | None | Everything | Doesn't meet | Automate TC-218 and 219 |
+| Passwords and hashes never appear in a response | `GET /api/auth/me` | None | Everything | Doesn't meet | Automate TC-224 |
+
+**Judgment calls (agreed):**
+
+- Response time stays a warning, because a fixed limit would fail at random on a busy computer. That row can reach "partly meets" at most.
+- Two known behaviors are left out: registering reveals whether a name is taken (TC-216), and resetting a password has no limit on attempts (TC-220).
+- A weakness can appear under several rules: TC-215's missing cookie check counts in API-01, API-03 and SEC-01. Results are never added across rules, so nothing is counted twice, but improving one test can raise several scores.
