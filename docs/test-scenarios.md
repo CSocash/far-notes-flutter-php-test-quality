@@ -1576,11 +1576,12 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 3. `POST /api/auth/login`
 
 **Expected Results**:
-- Each returns 400 with a raw JavaScript error message, such as "Cannot read properties of null (reading 'regulation')".
+- Step 1 returns 201 and adds a section with an empty heading.
+- Step 2 returns 400 "Provide at least one field to update."
+- Step 3 should return 401 "Username or password is incorrect." **Known bug:** it returns 200 with PHP warnings, like an empty password (Open questions 15).
 - The server keeps running.
-- This documents that internal error text is shown to the client. See Open questions.
 
-**Business Rule**: server.js › handlers return error.message
+**Business Rule**: router.php › `read_json` treats a JSON value that isn't an object as an object with no fields
 **Suggested Layer**: API
 
 ### TC-319: The heading must be text
@@ -2635,7 +2636,7 @@ Retired scenarios (TC-021) are not counted.
    - restart the server between test files
    - add a test-only setting to raise the limit
 2. **Requests with no `Origin` header** pass `isSameOrigin` (TC-207). SameSite=Strict protects browsers, but non-browser clients can still send writes with a stolen cookie. Is this intended?
-3. **Internal error messages reach the client.** A JSON `null` body returns raw JavaScript errors such as "Cannot read properties of null…" with status 400 (TC-318). Should these be replaced with a generic message?
+3. **Internal error messages reach the client.** The old Node server returned raw JavaScript errors for a JSON `null` body. The PHP server doesn't: `null` counts as an object with no fields, so `POST /api/regulations` adds an empty section (TC-318). Should `null` be refused instead?
 4. **Registration reveals existing accounts** through the 409 response (TC-216), while login and forgot-password deliberately don't. Is this accepted for a local app?
 5. **Reset-password has no rate limit** (TC-220). The 256-bit token makes guessing impractical, but this differs from the other auth endpoints.
 6. **A date can be set on an uncovered item**, and future dates are accepted (TC-414, TC-415). Should the date require covered = true, or be limited to today or earlier?
@@ -2647,3 +2648,4 @@ Retired scenarios (TC-021) are not counted.
 12. **Skill template conflict.** `create-scenarios/SKILL.md` contains two output formats: the `TC-<NNN>` template and the older `STUDY-03` example with a Positive/Negative/Edge summary. This file uses the `TC-<NNN>` template, which names this output path, and adapts the coverage summary to its 6 categories. Remove the older block from the skill to avoid confusion.
 13. **`/test-strategy` skill.** The skill says this file is used by `/test-strategy`, but no such skill exists in `.claude/skills/` yet.
 14. **Security scenarios at P1.** P0 is defined as security, data isolation or data loss, but 12 Security scenarios (such as TC-225) are P1. TC-127 and TC-128 were raised to P0 because a reset link gives full control of an account. Should the others be reviewed, or the definition narrowed?
+15. **Known bug: an empty password makes sign-in answer 200.** Found 2026-11-29. `POST /api/auth/login` with an empty, missing or non-text password returns 200 as HTML: PHP warnings that show server file paths, then `{"error":"Username or password is incorrect."}`. It should return 401 as JSON. No cookie is set, so nobody is signed in. `scrypt_key` (`backend/passwords.php`) triggers a PHP warning, which is printed before the status is set; it depends on PHP displaying errors. Not fixed, because this project improves tests.

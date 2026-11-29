@@ -6,12 +6,12 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 - **Before:** `docs/evidence/baseline-assessment.md`, taken at the Git tag `baseline`.
 - **Rule IDs** start with the area they come from, such as `API-01`. Each rule belongs to one of nine areas, except `GEN-01`, which applies to all of them. A test can be judged by several rules.
 - **Results:** each test **meets**, **partly meets** or **doesn't meet** a rule. Some rules, such as `TD-01`, judge inputs or limits instead of tests, so their counts can't be added together.
-- **Every rule has a baseline table** showing what was judged, what is tested, what is missing, and the result. Tables are filled from the code at the `baseline` tag and the results aren't changed afterward.
+- **Every rule has a baseline table** showing what was judged, what is tested, what is missing, and the result. Tables are filled from the code at the `baseline` tag and the results aren't changed afterward, except to correct a scoring mistake, which is noted under the table.
 - **The Plan column** says what happens to each gap: **Improve** an existing test, **Automate** an existing scenario, write a **New** scenario and test (only when agreed), or **Record** it as left untested. Plans may change.
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, and API-01 to API-03) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, and API-01 to API-04) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -41,7 +41,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 | **API-01** | Agreement | Status, headers and body are all checked and tell the same story | Response agreement |
 | **API-02** | Schema | The response has the right fields and types, and nothing that shouldn't be there | Response agreement |
 | **API-03** | Side effects | Read the data back to prove what changed and what didn't | Outcome |
-| API-04 | Error responses | Each kind of error gives the right status and message | Response agreement |
+| **API-04** | Error responses | Each kind of error gives the right status and message | Response agreement |
 
 ### Security testing (pass 1)
 
@@ -143,9 +143,9 @@ Choose a value that would give a **different result** if the app treated its gro
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Inputs that meet it** | **3 of 13** | Not measured yet |
-| … partly meet / don't meet | 1 / 9 | Not measured yet |
-| **Groups tested** | 22 of 48 | Not measured yet |
+| **Inputs that meet it** | **2 of 13** | Not measured yet |
+| … partly meet / don't meet | 2 / 9 | Not measured yet |
+| **Groups tested** | 22 of 49 | Not measured yet |
 | **Deliberate bugs caught** | Not run yet | Not run yet |
 
 #### Baseline result for each input
@@ -155,7 +155,7 @@ Scored by AI from reading the code at `baseline`. The groups are AI's judgment, 
 | Input | Tested | Missing | Groups | Result | Plan |
 |---|---|---|---|---|---|
 | Sign-in identifier | Username, email, other case, padded, unknown | – | 5 of 5 | Meets | – |
-| Sign-in password | Right, wrong | – | 2 of 2 | Meets | – |
+| Sign-in password | Right, wrong | Empty or not text | 2 of 3 | Partly meets | Improve TC-301 |
 | Bearer token | Valid, malformed, unknown | – | 3 of 3 | Meets | – |
 | Section heading | Text, HTML | Not text | 2 of 3 | Doesn't meet | Automate TC-319 |
 | Notes | Text, HTML | Not text | 2 of 3 | Doesn't meet | Automate TC-315 |
@@ -167,6 +167,8 @@ Scored by AI from reading the code at `baseline`. The groups are AI's judgment, 
 | Request body | JSON object | Malformed, not an object | 1 of 3 | Doesn't meet | Automate TC-317. Check TC-318 first (see API-04) |
 | `date` | – | All (see below) | 0 of 8 | Doesn't meet | See the next table |
 | Moment an item is marked covered (time zone) | DST, by TC-006 | Standard time, zone without DST | 1 of 3 | Partly meets | Improve TC-006; automate TC-431 |
+
+**Corrected 2026-11-29:** the sign-in password was first scored as complete (2 of 2, with 3 inputs meeting the rule). The group "empty or not text" had been left out, and it hides a real bug (see API-04).
 
 ##### Groups for `date`
 
@@ -662,3 +664,71 @@ Scored by AI from reading the code and tests at `baseline`.
 | Rename a section | Refused | same | TC-204: the owner's heading is unchanged | None | Meets | – |
 | Change a study item (covered, date or notes) | Allowed | `PATCH /api/subsections/:id?part=` | TC-118: exactly one item is now covered | TC-230 saves notes but doesn't check that covered and date stayed the same | Partly meets | Improve TC-230 |
 | Change a study item | Refused | same | TC-203: the owner's item is unchanged | None | Meets | – |
+
+### API-04: Error responses
+
+**Rule:** Every error the server can return has a test that causes it and checks the exact status and message, that the body is JSON, and that it reveals nothing internal (file paths, code, SQL).
+
+- The request breaks one rule at a time, so only that error can explain the result.
+- Wrong types and missing values count as causes, not only wrong values.
+
+**Category:** response agreement.
+
+**Applies to:** each error.
+
+| Result | When |
+|---|---|
+| Meets | Every known cause gives the right error |
+| Partly meets | Some causes are tested |
+| Doesn't meet | No API test causes it |
+
+**Source:** RFC 9110 (4xx and 5xx), and OWASP API8:2023 (security misconfiguration).
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Errors that meet it** | **7 of 28** | Not measured yet |
+| … partly meet / don't meet | 1 / 20 | Not measured yet |
+| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Real bugs found** | None | 1 so far (below), while writing this rule |
+
+**Deliberate bug, chosen before any test is improved:** remove the date check, so an impossible date is saved (TC-432).
+
+**Real bug found:** signing in with an empty, missing or non-text password answers 200 as HTML, with PHP warnings that show server file paths, instead of 401 as JSON. No cookie is set. Confirmed on a throwaway server on 2026-11-29, with a wrong password as the control. Not fixed: it gets a test that fails until it is.
+
+#### Baseline result for each error
+
+Scored by AI from reading the code and tests at `baseline`. The JSON content type and leaked detail aren't checked by any API test, so they're left out of these results and covered by API-02's content-type row.
+
+| Error message | Status | Endpoint | API test | Result | Plan |
+|---|---|---|---|---|---|
+| Sign in required. | 401 | Any signed-in endpoint | TC-201 | Meets | – |
+| Username or password is incorrect. | 401 | `POST /api/auth/login` | TC-301, but not with an empty password (known bug) | Partly meets | Improve TC-301 |
+| Request origin is not allowed. | 403 | Any write | TC-206 | Meets | – |
+| This regulation heading is protected and cannot be edited. | 403 | `PATCH /api/regulations/:id` | TC-103 | Meets | – |
+| Regulation not found. | 404 | `PATCH /api/regulations/:id` | TC-204 | Meets | – |
+| Subsection not found. | 404 | `PATCH /api/subsections/:id` | TC-203 | Meets | – |
+| Not found. | 404 | Any page | TC-221 | Meets | – |
+| Too many sign-in attempts. Please wait 15 minutes and try again. | 429 | `POST /api/auth/login` | TC-217 | Meets | – |
+| API endpoint not found. | 404 | Unknown API path | None | Doesn't meet | Automate TC-321 |
+| Method not allowed. | 405 | Any page | None | Doesn't meet | Automate TC-226 |
+| That username or email is already in use. | 409 | `POST /api/auth/register` | None | Doesn't meet | Automate TC-124 |
+| Request body is too large. | 413 | Any with a body | None | Doesn't meet | Automate TC-407 |
+| Too many account creation attempts. Please wait 15 minutes and try again. | 429 | `POST /api/auth/register` | None | Doesn't meet | Automate TC-218 |
+| Too many reset requests. Please wait 15 minutes and try again. | 429 | `POST /api/auth/forgot-password` | None | Doesn't meet | Automate TC-219 |
+| Username must be 1-64 characters and use only letters, numbers, periods, underscores, or hyphens. | 400 | `POST /api/auth/register` | None | Doesn't meet | Automate TC-305 |
+| Enter a valid email address. | 400 | `POST /api/auth/register` | None | Doesn't meet | Automate TC-306 |
+| Password must be at least 15 characters. | 400 | `POST /api/auth/register`, `/api/auth/reset-password` | None | Doesn't meet | Automate TC-307, 311 |
+| Password must be 1024 bytes or fewer. | 400 | `POST /api/auth/register`, `/api/auth/reset-password` | None | Doesn't meet | Automate TC-402 |
+| This reset link is invalid or has expired. Request a new one. | 400 | `POST /api/auth/reset-password` | None | Doesn't meet | Automate TC-310 |
+| Part must be 61 or 91. | 400 | Any with `?part=` | None | Doesn't meet | Automate TC-312 |
+| Regulation must be text. | 400 | `POST /api/regulations`, `PATCH /api/regulations/:id` | None | Doesn't meet | Automate TC-319 |
+| Covered must be true or false. | 400 | `PATCH /api/subsections/:id` | None | Doesn't meet | Automate TC-313 |
+| Date must be a valid YYYY-MM-DD date. | 400 | `PATCH /api/subsections/:id` | None | Doesn't meet | Automate TC-432 |
+| Notes must be text. | 400 | `PATCH /api/subsections/:id` | None | Doesn't meet | Automate TC-315 |
+| Provide at least one field to update. | 400 | `PATCH /api/subsections/:id` | None | Doesn't meet | Automate TC-316 |
+| Request body must be valid JSON. | 400 | Any with a body | None | Doesn't meet | Automate TC-317 |
+| Invalid request URL. | 400 | Any | None | Doesn't meet | Record |
+| An unexpected server error occurred. | 500 | Any | None | Doesn't meet | Record: hard to cause safely |
