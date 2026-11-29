@@ -10,7 +10,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-03, and API-01) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, and API-01) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -29,9 +29,9 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 | **TD-01** | Partitions | Group inputs that should be treated alike and test one from each group, valid and invalid | Input coverage |
 | **TD-02** | Boundaries | Test the values on each side of a limit, such as 14 and 15 characters | Input coverage |
 | **TD-03** | Decision tables | When the result depends on a combination of conditions, test each combination that matters | Input coverage |
-| TD-04 | State transitions | When something moves between states (signed out → signed in → expired), test the allowed moves and prove that the disallowed ones are refused | Input coverage |
-| TD-05 | Risk | Test the most damaging failures first and most thoroughly | Scenario match |
-| TD-06 | Traceability | Each test links to a scenario and checks all of its expected results | Scenario match |
+| **TD-04** | State transitions | When something moves between states (signed out → signed in → expired), test the allowed moves and prove that the disallowed ones are refused | Input coverage |
+| **TD-05** | Risk | Test the most damaging failures first and most thoroughly | Scenario match |
+| **TD-06** | Traceability | Each test links to a scenario and checks all of its expected results | Scenario match |
 
 ### API testing (pass 1)
 
@@ -133,7 +133,7 @@ Choose a value that would give a **different result** if the app treated its gro
 | Partly meets | Some groups, including at least one valid and one invalid where both exist |
 | Doesn't meet | Only valid groups, only invalid groups, or none |
 
-**New tests:** added only where a scenario already exists (such as TC-305, 306, 310, 312, 313, 314, 317 and 318). Other gaps are recorded, not filled. Two agreed exceptions get new scenarios: daylight saving time, and reset-link expiry (TD-02).
+**New tests:** added only where a scenario already exists (such as TC-305, 306, 310, 312, 313, 314, 317 and 318). Other gaps are recorded, not filled. Three agreed exceptions get new scenarios: daylight saving time (TC-431), reset-link expiry (TD-02, TC-235), and a different user on the same browser (TD-04, TC-234). TC-432 (a past date) supplies the agreed API date cases.
 
 **Source:** ISTQB CTFL v4.0, equivalence partitioning.
 
@@ -174,10 +174,10 @@ Results are from running `is_iso_date` (`backend/validation.php`) on 21 values o
 | Group | Type | Example | Result | Scenario | Planned layer |
 |---|---|---|---|---|---|
 | Today | Valid | – | Accepted | TC-101 | UI, through TC-006 (already there) |
-| Past | Valid | 1900-01-01 | Accepted | None alone (TC-415 has an uncovered item); to be written | API |
+| Past | Valid | 1900-01-01 | Accepted | TC-432 | API |
 | Future | Valid | 9999-12-31 | Accepted | TC-414 (current behavior; open question) | Unit gap |
 | Empty (clears the date) | Valid | "" | Accepted | TC-416 | Unit gap |
-| Not on the calendar | Invalid | 2026-04-31, 2026-13-01 | Refused | TC-314 | API, one value |
+| Not on the calendar | Invalid | 2026-04-31, 2026-13-01 | Refused | TC-314, 432 | API, one value |
 | Wrong format | Invalid | 06/01/2026, 2026-6-1 | Refused | TC-314 | Unit gap |
 | Not only a date | Invalid | 2026-06-01T00:00, extra spaces, line break | Refused | None found | Unit gap |
 | Not text | Invalid | null, a number, true | Refused | TC-314 (null only) | API, one value |
@@ -256,11 +256,11 @@ Scored by AI from reading the code at `baseline`.
 | Forgot-password attempts | 8 / 9 | Neither | Both | TC-219 | Doesn't meet |
 | Rate-limit window | 15 minutes | Neither | Both | None found | Doesn't meet |
 | Session life | 7 days | Neither (TC-129 checks only what the cookie says) | Both | TC-225 (expired side) | Doesn't meet |
-| Reset-link life | 30 minutes | Neither | Both | None found (to be written) | Doesn't meet |
+| Reset-link life | 30 minutes | Neither | Both | TC-235 | Doesn't meet |
 | Last day of February | 29 Feb in a leap year / other year | Neither | Both | TC-413 | Doesn't meet |
-| Local midnight | 23:59 / 00:00 | Neither | Both | None found (to be written) | Doesn't meet |
-| DST starts (8 Mar 2026) | Before / after 02:00 | Neither | Both | None found (to be written) | Doesn't meet |
-| DST ends (1 Nov 2026) | Before / after 02:00 | Neither | Both | None found (to be written) | Doesn't meet |
+| Local midnight | 23:59 / 00:00 | Neither | Both | TC-431 | Doesn't meet |
+| DST starts (8 Mar 2026) | Before (00:30) / after (23:30) | Neither | Both | TC-431 | Doesn't meet |
+| DST ends (1 Nov 2026) | Before (00:30) / after (23:30) | Neither | Both | TC-431 | Doesn't meet |
 
 ### TD-03: Decision tables
 
@@ -313,6 +313,162 @@ Scored by AI from reading the code and tests at `baseline`. The same site + cook
 
 - **Other user's locked section:** "not yours" (404) must win over "locked" (403), because a 403 would reveal that the section exists. The code checks ownership first, but no test would notice if the order changed.
 - **No origin + bearer token** is what the Flutter app sends. Only the device tests cover it.
+
+### TD-04: State transitions
+
+**Rule:** When something moves between states, list the states and the moves. Test every allowed move, and prove that a move that shouldn't happen is refused and leaves the state unchanged.
+
+A good transition test:
+
+- proves the starting state first (a control check), so the result must come from the move
+- checks the ending state by what it allows, not only by the response
+- tests moves that should be impossible, especially out of an ended state: reused, expired, replaced
+
+**Category:** input coverage.
+
+**Applies to:** each thing with states, not each test.
+
+| Result | When |
+|---|---|
+| Meets | Every listed move is tested |
+| Partly meets | At least half of the moves are tested |
+| Doesn't meet | Fewer than half are tested |
+
+**New tests:** as in TD-01.
+
+**Source:** ISTQB CTFL v4.0, state transition testing.
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Things with states that meet it** | **1 of 7** | Not measured yet |
+| … partly meet / don't meet | 4 / 2 | Not measured yet |
+| **Moves tested** | 21 of 38 | Not measured yet |
+| **Deliberate bugs caught** | Not run yet | Not run yet |
+
+#### Baseline result for each thing with states
+
+Scored by AI from reading the code and tests at `baseline`. The states and moves are AI's judgment.
+
+| What changes state | Tested | Missing | Moves | Result |
+|---|---|---|---|---|
+| Section open or closed | Starts closed, opens and closes, all at once, by search, when new (TC-526 to 529, 531) | – | 5 of 5 | Meets |
+| Section heading | Added, renamed, cancelled, locked edit refused (TC-010, 519, 103) | Saved on blur (TC-110) | 4 of 5 | Partly meets |
+| Sign-in attempts | Allowed → blocked; right password while blocked (TC-217) | Blocked → allowed after 15 minutes | 2 of 3 | Partly meets |
+| Study item | Marked covered; still covered after reload (TC-006) | Unmarked (TC-009); rapid changes (TC-420) | 2 of 4 | Partly meets |
+| Saving a change | Saved; failed with a message (TC-006, 525) | Session ends mid-use (TC-326); save after a failure | 2 of 4 | Partly meets |
+| Signed in or out | See below | See below | 5 of 12 | Doesn't meet |
+| Reset link | Used (TC-126, though it doesn't show that the password changed) | Requested (TC-014); used twice (TC-128); replaced (TC-127); expired | 1 of 5 | Doesn't meet |
+
+##### Signed in or out
+
+| Move | Expected | Tested | By |
+|---|---|---|---|
+| Out → in: right username or email and password | Signed in | Yes | TC-002 (TC-003, 125 and 427 check only the response) |
+| Stays out: wrong password or unknown user | Still signed out | No | TC-213, 215, 301 check the refusal; none checks that the user is still out |
+| Stays out: creating an account | Not signed in | No | TC-123, not automated |
+| Stays out: forged or malformed session | Still signed out | Yes | TC-210, 232 |
+| In → out: log out | Signed out, old session dead | Yes | TC-015, 209, 231 |
+| In → out: password reset | Signed out everywhere | Yes | TC-126 |
+| In → out: session expires after 7 days | Signed out | No | TC-225, not automated |
+| Stays in: reload the page | Still signed in | Yes | TC-006 |
+| Stays in: log out in another browser | Still signed in here | No | TC-423, not automated |
+| Back in: sign in again after logging out | Signed in, same progress | No | No scenario (recorded only) |
+| Back in: a different user on the same browser | Sees only their own list | No | TC-234, not automated |
+| Out again: log out when already signed out | Still signed out, no error | No | No scenario (recorded only) |
+
+**To improve:** TC-213, 215 and 301 should end by checking `/api/auth/me`. TC-123, 225, 423 and 234 should be automated.
+
+**Open question:** when a save fails, `app.js` shows a message but leaves the box ticked, so the page shows something that isn't saved until it's reloaded. No rule found says what should happen.
+
+### TD-05: Risk
+
+**Rule:** Priority follows the damage a failure would cause, and the riskiest scenarios get the strongest tests.
+
+- The priority matches the definitions in `docs/test-scenarios.md`.
+- Every P0 scenario has a test in `smoke`.
+- P0 tests meet every rule that applies to them before lower priorities are improved.
+
+**Category:** scenario match.
+
+**Applies to:** each scenario and its tests.
+
+| Result | When |
+|---|---|
+| Meets | All that apply |
+| Partly meets | The scenario has a test, but that test or its priority falls short |
+| Doesn't meet | A P0 scenario has no test |
+
+**Source:** ISTQB CTFL v4.0, risk-based testing.
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Priorities written down; nothing about how strong a test must be | Written, with the checks above |
+| **P0 scenarios with a test** | 23 of 23 | Not measured yet |
+| **P0 API tests that meet API-01** | **16 of 21** | Not measured yet |
+| **Deliberate bugs caught** | Not run yet | Not run yet |
+
+#### Baseline result
+
+"Passes" and "falls short" each show one real case. The result covers the whole row.
+
+| What was judged | Example that passes | Example that falls short | Tested | Result |
+|---|---|---|---|---|
+| P0 scenarios with a test | TC-203 (another user's item can't be changed) has a test | None | 23 of 23 | Meets |
+| P0 scenarios with a test in `smoke` | TC-203's test is marked `smoke` | None | 23 of 23 | Meets |
+| P0 API tests that meet API-01 | TC-203 checks the 404 and the exact message | TC-222 checks only the status codes of its responses | 16 of 21 | Partly meets |
+| Priorities that match the definitions | TC-203 protects private data and is P0 | TC-128 stops a used reset link getting someone into an account, but was P1 | Not fully checked | Partly meets |
+
+- **P0 API tests that fall short:** TC-208, 212, 222 and 229 (two tests).
+- **API-01 by priority:** P0 16 of 21, P1 3 of 8, P2 1 of 5, P3 0 of 1.
+- **Changed after the baseline:** TC-127 and 128 were raised to P0, and TC-234 and TC-235 (both P0) were added. P0 is now 27 scenarios, of which those four have no test. TC-225 stays at P1, because an expired session doesn't give control of the password.
+
+### TD-06: Traceability
+
+**Rule:** Every test names its scenario and checks all of that scenario's expected results. The expected results themselves must describe the outcome, not only the response. If a test needs a stronger check, update the scenario first, so the two stay in step.
+
+**Category:** scenario match.
+
+**Applies to:** each automated scenario and its tests.
+
+| Result | When |
+|---|---|
+| Meets | Named, and every expected result is checked |
+| Partly meets | Some expected results aren't checked |
+| Doesn't meet | No scenario, or no expected result is checked |
+
+**Source:** ISTQB CTFL v4.0, traceability.
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Test names carried scenario IDs; completeness wasn't a rule | Written, with the checks above |
+| **Automated scenarios with every expected result checked** | **53 of 57** | Not measured yet |
+| **Deliberate bugs caught** | Not run yet | Not run yet |
+
+#### Baseline result
+
+| What was judged | Example that passes | Example that falls short | Tested | Result |
+|---|---|---|---|---|
+| Test functions that name a real scenario | `test_tc_203_…` names TC-203, which exists | None | 60 of 60 | Meets |
+| Automated scenarios with every expected result checked | TC-203 expects a 404 message and an unchanged item; its test checks both | TC-530 expects "1/2" to become "2/2"; its test checks only "2/2" | 53 of 57 | Partly meets |
+| Scenarios whose expected results describe the outcome | TC-203 says "U1's item is unchanged" | TC-406 says only "Step 2 returns 401. Step 3 returns 200." | Not fully checked | Partly meets |
+
+| Scenario | Expected, but not checked |
+|---|---|
+| TC-003 | The redirect to `/` (tested through the API instead) |
+| TC-206 | "No effect" for forgot-password and reset-password |
+| TC-215 | Similar response times (only a warning) |
+| TC-530 | That the count starts at 1/2 |
+
+**Expected results that stop at the response:** at least TC-125, 126, 215, 301, 406 and 427. Not every scenario has been reviewed for this.
+
+**Finding:** many weak tests are faithful to weak scenarios, so 53 of 57 looks better than the tests are. Each improvement changes the scenario first, then the test.
 
 ### API-01: Status, headers and body must agree
 

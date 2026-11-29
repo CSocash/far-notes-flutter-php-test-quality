@@ -756,7 +756,7 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 
 ### TC-127: A new reset request cancels the previous link [Manual/Setup-heavy]
 **Category**: Business Rule
-**Priority**: P1
+**Priority**: P0
 **Preconditions**: A registered account. You can read the console.
 **Steps**:
 1. Request a reset (token T1).
@@ -773,7 +773,7 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 
 ### TC-128: A reset link works only once [Manual/Setup-heavy]
 **Category**: Business Rule
-**Priority**: P1
+**Priority**: P0
 **Preconditions**: A reset token T.
 **Steps**:
 1. Reset with T.
@@ -1300,6 +1300,41 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Business Rule**: SKILL.md › Architecture: serveStatic allowlist and publicPaths
 **Suggested Layer**: API
 
+### TC-234: A different user on the same browser sees only their own list
+**Category**: Security
+**Priority**: P0
+**Preconditions**: Two fresh users, U1 and U2. U1 has marked 91.103(a) as covered, with a note, and has added a custom section.
+**Steps**:
+1. Sign in as U1 and check that the tracker shows U1's username, 1 covered item, the note and the custom section.
+2. Type in the search box, then click "Log out".
+3. In the same browser, sign in as U2.
+
+**Expected Results**:
+- `#current-user` shows U2's username.
+- U2 sees 0 covered items and the starter list only: not U1's note or custom section.
+- The search box is empty.
+- `GET /api/regulations?part=91` in this browser returns none of U1's section or subsection ids.
+
+**Business Rule**: business-rules.md › each account has its own copy of both starter lists, scoped by `user_id`
+**Suggested Layer**: E2E
+
+### TC-235: A reset link expires after 30 minutes [Manual/Setup-heavy]
+**Category**: Security
+**Priority**: P0
+**Preconditions**: A registered account, signed in on one browser. Its reset tokens can be read and written in the test database.
+**Steps**:
+1. `POST /api/auth/forgot-password`, then read the stored `expires_at`.
+2. Set a token's `expires_at` to 1 minute in the past and reset with it.
+3. Set a token's `expires_at` to 1 minute in the future and reset with it.
+
+**Expected Results**:
+- Step 1: `expires_at` is 30 minutes from now, allowing a few seconds.
+- Step 2: 400 "This reset link is invalid or has expired. Request a new one." The old password still works, the new one doesn't, and the browser stays signed in.
+- Step 3: 200 `{ passwordUpdated: true }`. The new password works and the old one doesn't.
+
+**Business Rule**: router.php › `RESET_MAX_AGE_MS`; reset-password accepts only tokens with `expires_at` in the future
+**Suggested Layer**: API
+
 ---
 
 ## Negative (TC-300 – TC-399)
@@ -1730,10 +1765,12 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 2. Register a 64-character username.
 3. Register a 65-character username through the API.
 4. Type 65 characters into the UI field.
+5. Register an empty (0-character) username through the API.
 
 **Expected Results**:
 - 1 and 64 characters return 201.
 - 65 characters returns 400 with the username rule message.
+- 0 characters returns 400 with the same message, and no account is created.
 - The UI field stops at 64 characters (maxlength).
 
 **Business Rule**: api-reference.md › usernames are 1–64 characters
@@ -1786,12 +1823,12 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Priority**: P2
 **Preconditions**: A fresh user.
 **Steps**:
-1. Save a 16,000-character note.
-2. PATCH a note of more than 16,384 bytes.
+1. PATCH a note so that the whole request body is exactly 16,384 bytes.
+2. PATCH a note so that the whole request body is exactly 16,385 bytes.
 
 **Expected Results**:
 - Step 1 returns 200 and persists.
-- Step 2 returns 413 "Request body is too large."
+- Step 2 returns 413 "Request body is too large.", and the note is still the one from step 1.
 - In the UI, a note that is too large shows the toast "Could not save study item: Request body is too large."
 
 **Business Rule**: SKILL.md › Tech Stack: 16 KB body limit
@@ -2095,6 +2132,40 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 
 **Business Rule**: app.js › re-renders when the filter isn't All
 **Suggested Layer**: E2E
+
+### TC-431: Today's date is right in daylight saving and standard time
+**Category**: Edge Case
+**Priority**: P2
+**Preconditions**: A fresh user. The browser's clock can be set. All times are in the time zone `America/New_York` unless the step says otherwise.
+**Steps**: Set the clock to each of these, then mark 91.103(a) as covered:
+1. 1 Jun 2026, 00:30 (daylight saving time)
+2. 15 Jan 2026, 23:30 (standard time)
+3. 1 Jun 2026, 23:59, then 2 Jun 2026, 00:00
+4. 8 Mar 2026, 00:30 and 23:30 (daylight saving time starts between them)
+5. 1 Nov 2026, 00:30 and 23:30 (daylight saving time ends between them)
+6. 1 Jun 2026, 00:30 in New York, with the browser in `America/Phoenix` (no daylight saving time)
+
+**Expected Results**:
+- The date is the local calendar date: 1 is 2026-06-01, 2 is 2026-01-15, 3 is 2026-06-01 then 2026-06-02, 4 is 2026-03-08 both times, 5 is 2026-11-01 both times, and 6 is 2026-05-31.
+- At least one step is checked in a real browser, where the saved date matches too.
+
+**Business Rule**: business-rules.md › Checking Covered sets the date to today (the browser's local date)
+**Suggested Layer**: Unit, with one step in the browser
+
+### TC-432: A past covered date is accepted
+**Category**: Edge Case
+**Priority**: P2
+**Preconditions**: A fresh user. 91.103(a) is covered, dated today.
+**Steps**:
+1. PATCH the subsection's date to "2020-02-03".
+2. PATCH it to "2026-04-31", which isn't on the calendar.
+
+**Expected Results**:
+- Step 1 returns 200 with `date: "2020-02-03"`, and reading it back shows that date and covered still true.
+- Step 2 returns 400 "Date must be a valid YYYY-MM-DD date.", and the date is still "2020-02-03".
+
+**Business Rule**: business-rules.md › the date can be edited by hand; only a valid ISO date or "" is accepted
+**Suggested Layer**: API
 
 ---
 
@@ -2545,17 +2616,17 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 
 | Category | P0 | P1 | P2 | P3 | Total |
 |----------|---:|---:|---:|---:|------:|
-| Happy Path (TC-001+) | 3 | 15 | 3 | 0 | 21 |
-| Business Rule (TC-100+) | 4 | 11 | 15 | 3 | 33 |
-| Security (TC-200+) | 16 | 12 | 3 | 3 | 34 |
+| Happy Path (TC-001+) | 3 | 16 | 3 | 0 | 22 |
+| Business Rule (TC-100+) | 6 | 9 | 15 | 3 | 33 |
+| Security (TC-200+) | 18 | 12 | 3 | 3 | 36 |
 | Negative (TC-300+) | 0 | 7 | 13 | 8 | 28 |
-| Edge Case (TC-400+) | 0 | 4 | 12 | 15 | 31 |
+| Edge Case (TC-400+) | 0 | 4 | 14 | 15 | 33 |
 | UI State (TC-500+) | 0 | 7 | 11 | 14 | 32 |
-| **Total** | **23** | **56** | **57** | **43** | **179** |
+| **Total** | **27** | **55** | **59** | **43** | **184** |
 
 Retired scenarios (TC-021) are not counted.
 
-10 scenarios are marked **[Manual/Setup-heavy]**.
+11 scenarios are marked **[Manual/Setup-heavy]**.
 
 ## Open questions
 
@@ -2575,3 +2646,4 @@ Retired scenarios (TC-021) are not counted.
 11. **Add section doesn't focus the heading input** (TC-106). `business-rules.md` and `user-flows.md` Flow #5 say the new heading input gets focus so the user can type right away. In the code, the input still has the `hidden` attribute when `focus()` is called, so nothing is focused and the new section shows only an "Edit" button with an empty heading. Fix the code (unhide the input and hide the link before focusing), or update the docs.
 12. **Skill template conflict.** `create-scenarios/SKILL.md` contains two output formats: the `TC-<NNN>` template and the older `STUDY-03` example with a Positive/Negative/Edge summary. This file uses the `TC-<NNN>` template, which names this output path, and adapts the coverage summary to its 6 categories. Remove the older block from the skill to avoid confusion.
 13. **`/test-strategy` skill.** The skill says this file is used by `/test-strategy`, but no such skill exists in `.claude/skills/` yet.
+14. **Security scenarios at P1.** P0 is defined as security, data isolation or data loss, but 12 Security scenarios (such as TC-225) are P1. TC-127 and TC-128 were raised to P0 because a reset link gives full control of an account. Should the others be reviewed, or the definition narrowed?
