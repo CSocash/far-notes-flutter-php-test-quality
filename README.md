@@ -1,5 +1,11 @@
 # FAA Regulations Study Log
 
+## About this repository
+
+This project shows how an existing test suite can be made better. It starts from an unchanged copy of [far-notes-flutter-php](https://github.com/CSocash/far-notes-flutter-php) at commit `aae432e`, tagged `baseline`. Each later change improves the tests. To see every test change since the baseline, run `git diff baseline main -- tests`.
+
+## About the app
+
 A personal study tracker for commonly studied FAA Part 91 and Part 61 regulations. Create an account or sign in to access a private study list, then select a part from the dropdown to switch lists. Each account has its own progress, dates, notes, and regulation sections. Regulations are grouped by section, with coverage tracked separately for each lettered subsection. Sections without lettered subsections remain trackable as a single item.
 
 Section and subsection citations link to their corresponding eCFR text and open in a new tab. Missing subsection headings are filled with concise descriptions based on the opening text of the official paragraph.
