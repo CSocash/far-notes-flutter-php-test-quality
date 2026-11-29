@@ -910,13 +910,15 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 ### TC-205: Using the other part's id in a request returns 404
 **Category**: Security
 **Priority**: P1
-**Preconditions**: A fresh user. Note the subsection id of 61.3(a).
+**Preconditions**: A fresh user with a section they added to Part 61. Note the subsection id of 61.3(a), and the ids of the added section (unlocked) and of 61.3 (locked).
 **Steps**:
-1. `PATCH /api/subsections/<id>?part=91` with `{ "covered": true }`.
+1. `PATCH /api/subsections/<id of 61.3(a)>?part=91` with `{ "covered": true }`.
+2. `PATCH /api/regulations/<id of the added section>?part=91` with `{ "regulation": "moved" }`.
+3. `PATCH /api/regulations/<id of 61.3>?part=91` with `{ "regulation": "moved" }`.
 
 **Expected Results**:
-- 404 "Subsection not found."
-- 61.3(a) stays uncovered.
+- Step 1 returns 404 "Subsection not found.", and 61.3(a) stays uncovered.
+- Steps 2 and 3 return 404 "Regulation not found.", and both headings are unchanged in Part 61.
 
 **Business Rule**: api-reference.md › id from another part returns 404
 **Suggested Layer**: API

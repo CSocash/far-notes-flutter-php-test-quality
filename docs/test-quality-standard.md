@@ -7,11 +7,12 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 - **Rule IDs** start with the area they come from, such as `API-01`. Each rule belongs to one of nine areas, except `GEN-01`, which applies to all of them. A test can be judged by several rules.
 - **Results:** each test **meets**, **partly meets** or **doesn't meet** a rule. Some rules, such as `TD-01`, judge inputs or limits instead of tests, so their counts can't be added together.
 - **Every rule has a baseline table** showing what was judged, what is tested, what is missing, and the result. Tables are filled from the code at the `baseline` tag and the results aren't changed afterward, except to correct a scoring mistake, which is noted under the table.
+- **Tables are written in full:** each row makes sense on its own, in whole phrases, with every endpoint named and nothing shortened to "same" or "both". "Nothing is missing" and "None needed" are used instead of a dash.
 - **The Plan column** says what happens to each gap: **Improve** an existing test, **Automate** an existing scenario, write a **New** scenario and test (only when agreed), or **Record** it as left untested. Plans may change.
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 and SEC-02) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, and SEC-01 to SEC-03) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -49,7 +50,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 |---|---|---|---|
 | **SEC-01** | Authentication | Wrong credentials gain nothing; right ones gain only that user's access | Outcome |
 | **SEC-02** | Sessions | Sessions work while valid, and stop after logout, reset or expiry | Outcome |
-| SEC-03 | Access control | Users can't read or change anyone else's data or protected items | Outcome |
+| **SEC-03** | Access control | Users can't read or change anyone else's data or protected items | Outcome |
 | SEC-04 | Injection | Harmful input is handled as plain data and never run | Input coverage |
 
 ### Test code (pytest and Python) (pass 1)
@@ -152,21 +153,21 @@ Choose a value that would give a **different result** if the app treated its gro
 
 Scored by AI from reading the code at `baseline`. The groups are AI's judgment, based on the server's validation code. All are API inputs except the last, and UI tests aren't counted for those: TC-006, for example, saves a valid date through the browser.
 
-| Input | Tested | Missing | Groups | Result | Plan |
+| Input | Groups tested | Groups not tested | Count | Result | Plan |
 |---|---|---|---|---|---|
-| Sign-in identifier | Username, email, other case, padded, unknown | – | 5 of 5 | Meets | – |
-| Sign-in password | Right, wrong | Empty or not text | 2 of 3 | Partly meets | Improve TC-301 |
-| Bearer token | Valid, malformed, unknown | – | 3 of 3 | Meets | – |
-| Section heading | Text, HTML | Not text | 2 of 3 | Doesn't meet | Automate TC-319 |
-| Notes | Text, HTML | Not text | 2 of 3 | Doesn't meet | Automate TC-315 |
-| `part` | 61, 91 | Missing, unsupported | 2 of 4 | Doesn't meet | Automate TC-312 (unsupported). Record: missing |
-| Registration username | Valid | Bad characters, duplicate | 1 of 3 | Doesn't meet | Automate TC-305 and 124 |
-| Registration email | Valid | Bad format, duplicate | 1 of 3 | Doesn't meet | Automate TC-306 and 304 |
-| `covered` | True | False, not true/false | 1 of 3 | Doesn't meet | Automate TC-313 (not true/false) and TC-009 (false) |
-| Password reset token | Valid | Malformed, unknown, expired, already used | 1 of 5 | Doesn't meet | Automate TC-310 (malformed, unknown), 235 (expired), 128 (used) |
-| Request body | JSON object | Malformed, not an object | 1 of 3 | Doesn't meet | Automate TC-317. Check TC-318 first (see API-04) |
-| `date` | – | All (see below) | 0 of 8 | Doesn't meet | See the next table |
-| Moment an item is marked covered (time zone) | DST, by TC-006 | Standard time, zone without DST | 1 of 3 | Partly meets | Improve TC-006; automate TC-431 |
+| The username or email typed to sign in | A username; an email address; a different letter case; spaces around it; a name with no account | None | 5 of 5 | Meets | None needed |
+| The password typed to sign in | The right password; a wrong password | An empty, missing or non-text password | 2 of 3 | Partly meets | Improve TC-301 so that it also tries an empty, missing and non-text password |
+| The app's bearer token | A valid token; a malformed token; a token the server has never issued | None | 3 of 3 | Meets | None needed |
+| A section's heading | Plain text; text containing HTML | A value that isn't text, such as a number | 2 of 3 | Doesn't meet | Automate TC-319 |
+| A study item's notes | Plain text; text containing HTML | A value that isn't text, such as a number | 2 of 3 | Doesn't meet | Automate TC-315 |
+| The `part` in the web address | 61; 91 | No part given (the server uses 91); a part that doesn't exist | 2 of 4 | Doesn't meet | Automate TC-312 for a part that doesn't exist. Record the missing part as untested, because it has no scenario |
+| The username when creating an account | A valid username | Characters that aren't allowed; a username already in use | 1 of 3 | Doesn't meet | Automate TC-305 (characters) and TC-124 (already in use) |
+| The email when creating an account | A valid email address | An address in the wrong format; an address already in use | 1 of 3 | Doesn't meet | Automate TC-306 (format) and TC-304 (already in use) |
+| A study item's `covered` mark | True | False; a value that isn't true or false | 1 of 3 | Doesn't meet | Automate TC-009 (false) and TC-313 (not true or false) |
+| The token in a password reset link | A valid token | A malformed token; a token the server has never issued; an expired token; a token already used | 1 of 5 | Doesn't meet | Automate TC-310 (malformed and never issued), TC-235 (expired) and TC-128 (already used) |
+| The body of a request | A JSON object | Text that isn't valid JSON; valid JSON that isn't an object, such as `null` | 1 of 3 | Doesn't meet | Automate TC-317 (not valid JSON) and TC-318 (`null`) |
+| A study item's `date` | None through the API | All 8 groups in the next table | 0 of 8 | Doesn't meet | See the next table |
+| The moment an item is marked covered, in the user's time zone | During daylight saving time, by TC-006 | During standard time; in a time zone without daylight saving time | 1 of 3 | Partly meets | Improve TC-006 to use a time near midnight, and automate TC-431 |
 
 **Corrected 2026-11-29:** the sign-in password was first scored as complete (2 of 2, with 3 inputs meeting the rule). The group "empty or not text" had been left out, and it hides a real bug (see API-04).
 
@@ -174,16 +175,16 @@ Scored by AI from reading the code at `baseline`. The groups are AI's judgment, 
 
 Results are from running `is_iso_date` (`backend/validation.php`) on 21 values on 2026-11-29.
 
-| Group | Type | Example | Result | Scenario | Planned layer |
+| Group of dates | Valid or invalid | Example | What the server does | Scenario | Where it will be tested |
 |---|---|---|---|---|---|
-| Today | Valid | – | Accepted | TC-101 | UI, through TC-006 (already there) |
-| Past | Valid | 1900-01-01 | Accepted | TC-432 | API |
-| Future | Valid | 9999-12-31 | Accepted | TC-414 (current behavior; open question) | Unit gap |
-| Empty (clears the date) | Valid | "" | Accepted | TC-416 | Unit gap |
-| Not on the calendar | Invalid | 2026-04-31, 2026-13-01 | Refused | TC-314, 432 | API, one value |
-| Wrong format | Invalid | 06/01/2026, 2026-6-1 | Refused | TC-314 | Unit gap |
-| Not only a date | Invalid | 2026-06-01T00:00, extra spaces, line break | Refused | None found | Unit gap |
-| Not text | Invalid | null, a number, true | Refused | TC-314 (null only) | API, one value |
+| Today's date | Valid | The current date | Accepts it | TC-101 | In the browser, by TC-006, which already does this |
+| A date in the past | Valid | 1900-01-01 | Accepts it | TC-432 | Through the API |
+| A date in the future | Valid | 9999-12-31 | Accepts it | TC-414 (documents current behavior; whether it should be allowed is an open question) | Recorded as a unit-test gap |
+| An empty date, which clears it | Valid | "" | Accepts it | TC-416 | Recorded as a unit-test gap |
+| A date that isn't on the calendar | Invalid | 2026-04-31, 2026-13-01 | Refuses it | TC-314 and TC-432 | Through the API, with one value |
+| A date in the wrong format | Invalid | 06/01/2026, 2026-6-1 | Refuses it | TC-314 | Recorded as a unit-test gap |
+| A date with something extra | Invalid | 2026-06-01T00:00, extra spaces, a line break | Refuses it | None | Recorded as a unit-test gap |
+| A value that isn't text | Invalid | `null`, a number, true | Refuses it | TC-314 (tries `null` only) | Through the API, with one value |
 
 **Decision:** three API cases prove that the endpoint uses the check and that a refused date changes nothing. The other groups are recorded as **unit gaps**, normally a developer's job. They aren't filled, because there are no PHP unit tests and adding them is outside this project's goal. So `date` can reach "partly meets" at most.
 
@@ -246,24 +247,24 @@ For limits with no refusal, such as midnight, check the result on each side.
 
 Scored by AI from reading the code at `baseline`.
 
-| Limit | Boundary pair | Tested | Missing | Scenario | Result | Plan |
+| Limit | Last value allowed / first value refused | Sides tested | Sides not tested | Scenario | Result | Plan |
 |---|---|---|---|---|---|---|
-| Sign-in attempts | 8 / 9 | Both | – | TC-217 | Meets | – |
-| Password minimum | 15 / 14 characters | Neither | Both | TC-400, 307 | Doesn't meet | Automate TC-400 and 307 |
-| Password maximum | 1024 / 1025 bytes | Neither | Both | TC-402 | Doesn't meet | Automate TC-402 |
-| Username minimum | 1 / 0 characters | Neither | Both | TC-403 (1 only) | Doesn't meet | Automate TC-403 |
-| Username maximum | 64 / 65 characters | Neither | Both | TC-403 | Doesn't meet | Automate TC-403 |
-| Email maximum | 254 / 255 characters | Neither | Both | TC-405 | Doesn't meet | Automate TC-405 |
-| Request body | 16,384 / 16,385 bytes | Neither | Both | TC-407 | Doesn't meet | Automate TC-407 |
-| Registration attempts | 5 / 6 | Neither | Both | TC-218 | Doesn't meet | Automate TC-218 |
-| Forgot-password attempts | 8 / 9 | Neither | Both | TC-219 | Doesn't meet | Automate TC-219 |
-| Rate-limit window | 15 minutes | Neither | Both | None found | Doesn't meet | Record: no scenario |
-| Session life | 7 days | Neither (TC-129 checks only what the cookie says) | Both | TC-225 (expired side) | Doesn't meet | Automate TC-225 (expired side). Record: still-valid side |
-| Reset-link life | 30 minutes | Neither | Both | TC-235 | Doesn't meet | Automate TC-235 |
-| Last day of February | 29 Feb in a leap year / other year | Neither | Both | TC-413 | Doesn't meet | Record: unit gap |
-| Local midnight | 23:59 / 00:00 | Neither | Both | TC-431 | Doesn't meet | Automate TC-431 |
-| DST starts (8 Mar 2026) | Before (00:30) / after (23:30) | Neither | Both | TC-431 | Doesn't meet | Automate TC-431 |
-| DST ends (1 Nov 2026) | Before (00:30) / after (23:30) | Neither | Both | TC-431 | Doesn't meet | Automate TC-431 |
+| Number of sign-in attempts before being blocked | 8 attempts / 9 attempts | Both | None | TC-217 | Meets | None needed |
+| Shortest password | 15 characters / 14 characters | Neither | Both | TC-400 (15) and TC-307 (14) | Doesn't meet | Automate TC-400 and TC-307 |
+| Longest password | 1024 bytes / 1025 bytes | Neither | Both | TC-402 | Doesn't meet | Automate TC-402 |
+| Shortest username | 1 character / 0 characters | Neither | Both | TC-403 (had only the 1-character side at baseline; the 0-character side was added afterward) | Doesn't meet | Automate TC-403 |
+| Longest username | 64 characters / 65 characters | Neither | Both | TC-403 | Doesn't meet | Automate TC-403 |
+| Longest email address | 254 characters / 255 characters | Neither | Both | TC-405 | Doesn't meet | Automate TC-405 |
+| Largest request body | 16,384 bytes / 16,385 bytes | Neither | Both | TC-407 | Doesn't meet | Automate TC-407 |
+| Number of accounts that can be created before being blocked | 5 attempts / 6 attempts | Neither | Both | TC-218 | Doesn't meet | Automate TC-218 |
+| Number of reset links that can be requested before being blocked | 8 attempts / 9 attempts | Neither | Both | TC-219 | Doesn't meet | Automate TC-219 |
+| How long a person stays blocked after too many attempts | Just before 15 minutes (still blocked) / just after (allowed again) | Neither | Both | None | Doesn't meet | Record as untested, because it has no scenario |
+| How long a session lasts | Just before 7 days (still works) / just after (refused) | Neither. TC-129 checks only what the cookie says, not what the server does | Both | TC-225 (covers the side after 7 days) | Doesn't meet | Automate TC-225 for the side after 7 days. Record the side before 7 days as untested |
+| How long a reset link lasts | Just before 30 minutes (still works) / just after (refused) | Neither | Both | TC-235 (written after the baseline) | Doesn't meet | Automate TC-235 |
+| The last day of February | 29 February in a leap year (accepted) / in any other year (refused) | Neither | Both | TC-413 | Doesn't meet | Record as a unit-test gap |
+| Local midnight, when today's date changes | 23:59 / 00:00 | Neither | Both | TC-431 (written after the baseline) | Doesn't meet | Automate TC-431 |
+| The day daylight saving time starts (8 March 2026) | Before the change, at 00:30 / after it, at 23:30 | Neither | Both | TC-431 (written after the baseline) | Doesn't meet | Automate TC-431 |
+| The day daylight saving time ends (1 November 2026) | Before the change, at 00:30 / after it, at 23:30 | Neither | Both | TC-431 (written after the baseline) | Doesn't meet | Automate TC-431 |
 
 ### TD-03: Decision tables
 
@@ -302,20 +303,21 @@ Decisions are the headline. A row count (41 of 55) would be inflated by the 20 r
 
 #### Baseline result for each decision
 
-Scored by AI from reading the code and tests at `baseline`. The same site + cookie row assumes that the browser sends an `Origin` header on E2E writes.
+Scored by AI from reading the code and tests at `baseline`. The combination of this website's origin and a cookie assumes that the browser sends an `Origin` header on E2E writes.
 
-| Decision | Conditions | Tested | Missing | Rows | Result | Plan |
+| Decision the app makes | Conditions that are combined | Combinations tested | Combinations not tested | Count | Result | Plan |
 |---|---|---|---|---|---|---|
-| Serving forbidden files | 10 paths × signed in or out | All (TC-221) | – | 20 of 20 | Meets | – |
-| Page redirects | Tracker or sign-in page × signed in or out | All (TC-200, 202, 002, E2E) | – | 4 of 4 | Meets | – |
-| Sign-in | Known or unknown user × right or wrong password (unknown user: the password makes no difference) | All (TC-003, 215, 301) | – | 3 of 3 | Meets | – |
-| Origin check on a write or read | Origin (none, same site, app, other) × credentials (none, cookie, bearer) | 7, one by E2E only | No origin with a bearer token; same site with no credentials, or with a bearer token; app origin with no credentials; other site with no credentials | 7 of 12 | Partly meets | Automate TC-207 (no origin), adding a bearer row. Record the rest |
-| Changing a section heading | Owner × locked × right part | The user's own unlocked section, their own locked section, another user's unlocked section | Another user's locked section; the user's own section requested with the wrong part, locked and unlocked (TC-205) | 3 of 6 | Partly meets | Automate TC-205 (wrong part). Other's locked section: record, unless a scenario is agreed |
-| Changing a study item | Owner × section locked × right part | The user's own item in a locked section, and another user's item | The user's own item in an unlocked section; an item requested with the wrong part (TC-205) | 2 of 4 | Partly meets | Automate TC-205 (wrong part). Record: unlocked section |
-| Showing items on the website | Filter (3) × search (none, some match) | Filter "all", with and without a search | Covered and uncovered, each with and without a search | 2 of 6 | Doesn't meet | Record: breadth |
+| Whether to send a file that should never be sent | 10 forbidden paths, each while signed in and signed out | All of them (TC-221) | None | 20 of 20 | Meets | None needed |
+| Whether to show a page or redirect to another | The tracker page or a sign-in page, each while signed in and signed out | All of them (TC-200, TC-202, TC-002 and the E2E tests) | None | 4 of 4 | Meets | None needed |
+| Whether to sign someone in | A known user with the right password; a known user with a wrong password; an unknown user with any password (the password makes no difference) | All of them (TC-003, TC-215 and TC-301) | None | 3 of 3 | Meets | None needed |
+| Whether to accept a request, given the website or app it came from | Four origins (no `Origin` header, this website, the app, another website), each with no credentials, with a cookie and with a bearer token | 7 of the 12, one of them only by the E2E tests | No `Origin` header with a bearer token; this website with no credentials; this website with a bearer token; the app with no credentials; another website with no credentials | 7 of 12 | Partly meets | Automate TC-207 (no `Origin` header) and add a bearer token to it. Record the other four as untested |
+| Whether to change a section's heading | Whether the section belongs to the user, whether it's locked, and whether it's requested under the right part | The user's own unlocked section; the user's own locked section; another user's unlocked section | Another user's locked section; the user's own unlocked section requested under the wrong part; the user's own locked section requested under the wrong part | 3 of 6 | Partly meets | Improve TC-204 to add another user's locked section. Extend TC-205 to sections, then automate it for the wrong part |
+| Whether to change a study item | Whether the item belongs to the user, whether its section is locked, and whether it's requested under the right part | The user's own item in a locked section; another user's item | The user's own item in an unlocked section; an item requested under the wrong part | 2 of 4 | Partly meets | Automate TC-205 for the wrong part. Record the item in an unlocked section as untested |
+| Which study items the website shows | The filter (All, Covered or Uncovered), each with and without a search | The All filter, with and without a search | The Covered filter with a search; the Covered filter without one; the Uncovered filter with a search; the Uncovered filter without one | 2 of 6 | Doesn't meet | Record as untested, because it adds breadth and not depth |
 
-- **Other user's locked section:** "not yours" (404) must win over "locked" (403), because a 403 would reveal that the section exists. The code checks ownership first, but no test would notice if the order changed.
-- **No origin + bearer token** is what the Flutter app sends. Only the device tests cover it.
+- **Another user's locked section:** "not yours" (404) must win over "locked" (403), because a 403 would reveal that the section exists. The code checks ownership first, but no test would notice if the order changed.
+- **No `Origin` header with a bearer token** is what the Flutter app sends. Only the device tests cover it.
+- **Plan corrected 2026-11-29:** TC-205 covered only study items, so it's to be extended to sections. Another user's locked section goes into TC-204 instead of being recorded.
 
 ### TD-04: State transitions
 
@@ -355,32 +357,32 @@ A good transition test:
 
 Scored by AI from reading the code and tests at `baseline`. The states and moves are AI's judgment.
 
-| What changes state | Tested | Missing | Moves | Result | Plan |
+| What changes state | Moves tested | Moves not tested | Count | Result | Plan |
 |---|---|---|---|---|---|
-| Section open or closed | Starts closed, opens and closes, all at once, by search, when new (TC-526 to 529, 531) | – | 5 of 5 | Meets | – |
-| Section heading | Added, renamed, cancelled, locked edit refused (TC-010, 519, 103) | Saved on blur (TC-110) | 4 of 5 | Partly meets | Automate TC-110 |
-| Sign-in attempts | Allowed → blocked; right password while blocked (TC-217) | Blocked → allowed after 15 minutes | 2 of 3 | Partly meets | Record: no scenario |
-| Study item | Marked covered; still covered after reload (TC-006) | Unmarked (TC-009); rapid changes (TC-420) | 2 of 4 | Partly meets | Automate TC-009. Record: TC-420 |
-| Saving a change | Saved; failed with a message (TC-006, 525) | Session ends mid-use (TC-326); save after a failure | 2 of 4 | Partly meets | Automate TC-326. Record: save after a failure |
-| Signed in or out | See below | See below | 5 of 12 | Doesn't meet | See the next table |
-| Reset link | Used (TC-126, though it doesn't show that the password changed) | Requested (TC-014); used twice (TC-128); replaced (TC-127); expired | 1 of 5 | Doesn't meet | Automate TC-127, 128, 235; improve TC-126. Record: TC-014 |
+| A section of the list, which can be open or closed | It starts closed; its own button opens and closes it; one button opens or closes all sections; a search opens it; a newly added section starts open (TC-526 to 529, and 531) | None | 5 of 5 | Meets | None needed |
+| A section's heading | It's added (TC-010); it's renamed (TC-010 and 519); a rename is cancelled (TC-519); renaming a locked heading is refused (TC-103) | A rename is saved when the user clicks away (TC-110) | 4 of 5 | Partly meets | Automate TC-110 |
+| Sign-in attempts | A person goes from allowed to blocked; a blocked person is still refused with the right password (TC-217) | A blocked person is allowed again after 15 minutes | 2 of 3 | Partly meets | Record as untested, because it has no scenario |
+| A study item | It's marked as covered; it's still covered after the page is reloaded (TC-006) | It's unmarked (TC-009); it's marked and unmarked quickly (TC-420) | 2 of 4 | Partly meets | Automate TC-009. Record TC-420 as untested |
+| A change being saved | It's saved (TC-006); it can't be saved, and a message says so (TC-525) | The session ends while the user is working (TC-326); a later save works after an earlier one failed | 2 of 4 | Partly meets | Automate TC-326. Record saving after a failure as untested |
+| A person, who can be signed in or signed out | See the next table | See the next table | 5 of 12 | Doesn't meet | See the next table |
+| A password reset link | It's used to set a new password (TC-126, although it doesn't show that the password changed) | It's requested (TC-014); it's used a second time (TC-128); it's replaced by a newer link (TC-127); it expires (TC-235) | 1 of 5 | Doesn't meet | Automate TC-127, TC-128 and TC-235, and improve TC-126. Record TC-014 as untested |
 
 ##### Signed in or out
 
-| Move | Expected | Tested | By | Plan |
+| What happens | What should result | Tested? | By which test | Plan |
 |---|---|---|---|---|
-| Out → in: right username or email and password | Signed in | Yes | TC-002 (TC-003, 125 and 427 check only the response) | Improve TC-003, 125, 427 |
-| Stays out: wrong password or unknown user | Still signed out | No | TC-213, 215, 301 check the refusal; none checks that the user is still out | Improve TC-213, 215, 301 |
-| Stays out: creating an account | Not signed in | No | TC-123, not automated | Automate TC-123 |
-| Stays out: forged or malformed session | Still signed out | Yes | TC-210, 232 | – |
-| In → out: log out | Signed out, old session dead | Yes | TC-015, 209, 231 | – |
-| In → out: password reset | Signed out everywhere | Yes | TC-126 | Improve TC-126 |
-| In → out: session expires after 7 days | Signed out | No | TC-225, not automated | Automate TC-225 |
-| Stays in: reload the page | Still signed in | Yes | TC-006 | – |
-| Stays in: log out in another browser | Still signed in here | No | TC-423, not automated | Automate TC-423 |
-| Back in: sign in again after logging out | Signed in, same progress | No | No scenario (recorded only) | Record |
-| Back in: a different user on the same browser | Sees only their own list | No | TC-234, not automated | Automate TC-234 |
-| Out again: log out when already signed out | Still signed out, no error | No | No scenario (recorded only) | Record |
+| A signed-out person signs in with the right username or email and password | They're signed in | Yes | TC-002. TC-003, 125 and 427 check only the response | Improve TC-003, 125 and 427 so that they use the session |
+| A signed-out person tries a wrong password, or a name with no account | They're still signed out | No | TC-213, 215 and 301 check that the request is refused, but none checks that the person is still signed out | Improve TC-213, 215 and 301 so that they end by checking `GET /api/auth/me` |
+| A signed-out person creates an account | They're still signed out until they sign in | No | TC-123 describes it but isn't automated | Automate TC-123 |
+| A signed-out person sends a forged or malformed session | They're still signed out | Yes | TC-210 and TC-232 | None needed |
+| A signed-in person logs out | They're signed out, and their old session no longer works | Yes | TC-015, 209 and 231 | None needed |
+| A signed-in person resets their password | They're signed out everywhere | Yes | TC-126 | Improve TC-126 so that it also tries the old and new passwords |
+| A signed-in person's session passes 7 days | They're signed out | No | TC-225 describes it but isn't automated | Automate TC-225 |
+| A signed-in person reloads the page | They're still signed in | Yes | TC-006 | None needed |
+| A signed-in person logs out in another browser | They're still signed in here | No | TC-423 describes it but isn't automated | Automate TC-423 |
+| A person logs out, then signs in again | They're signed in, with the same progress as before | No | No scenario describes it | Record as untested |
+| A person logs out, then a different person signs in on the same browser | The second person sees only their own list | No | TC-234 (written after the baseline) describes it but isn't automated | Automate TC-234 |
+| A signed-out person logs out again | They're still signed out, with no error | No | No scenario describes it | Record as untested |
 
 **To improve:** TC-213, 215 and 301 should end by checking `/api/auth/me`. TC-123, 225, 423 and 234 should be automated.
 
@@ -419,12 +421,12 @@ Scored by AI from reading the code and tests at `baseline`. The states and moves
 
 "Passes" and "falls short" each show one real case. The result covers the whole row.
 
-| What was judged | Example that passes | Example that falls short | Tested | Result | Plan |
+| What was judged | Example that passes | Example that falls short | Count | Result | Plan |
 |---|---|---|---|---|---|
-| P0 scenarios with a test | TC-203 (another user's item can't be changed) has a test | None | 23 of 23 | Meets | Automate TC-127, 128, 234, 235 |
-| P0 scenarios with a test in `smoke` | TC-203's test is marked `smoke` | None | 23 of 23 | Meets | Mark those four `smoke` |
-| P0 API tests that meet API-01 | TC-203 checks the 404 and the exact message | TC-222 checks only the status codes of its responses | 16 of 21 | Partly meets | Improve TC-208, 212, 222, 229 |
-| Priorities that match the definitions | TC-203 protects private data and is P0 | TC-128 stops a used reset link getting someone into an account, but was P1 | Not fully checked | Partly meets | Done for TC-127 and 128; the rest is an open question |
+| Whether each P0 scenario has a test | TC-203 (another user's study item can't be changed) has a test | None | 23 of 23 | Meets | Automate TC-127, 128, 234 and 235, which became P0 after the baseline |
+| Whether each P0 scenario has a test in the `smoke` group | TC-203's test is marked `smoke` | None | 23 of 23 | Meets | Mark the tests for TC-127, 128, 234 and 235 as `smoke` when they're written |
+| Whether each P0 API test meets API-01 | TC-203 checks the 404 status and the exact error message | TC-222 checks only the status codes of its responses | 16 of 21 | Partly meets | Improve TC-208, 212, 222 and both TC-229 tests |
+| Whether each scenario's priority matches the definitions in `docs/test-scenarios.md` | TC-203 protects private data and is P0 | TC-128 stops a used reset link from getting someone into an account, but was P1 | Not fully checked | Partly meets | Done for TC-127 and TC-128. The other Security scenarios at P1 are an open question |
 
 - **P0 API tests that fall short:** TC-208, 212, 222 and 229 (two tests).
 - **API-01 by priority:** P0 16 of 21, P1 3 of 8, P2 1 of 5, P3 0 of 1.
@@ -456,18 +458,18 @@ Scored by AI from reading the code and tests at `baseline`. The states and moves
 
 #### Baseline result
 
-| What was judged | Example that passes | Example that falls short | Tested | Result | Plan |
+| What was judged | Example that passes | Example that falls short | Count | Result | Plan |
 |---|---|---|---|---|---|
-| Test functions that name a real scenario | `test_tc_203_…` names TC-203, which exists | None | 60 of 60 | Meets | – |
-| Automated scenarios with every expected result checked | TC-203 expects a 404 message and an unchanged item; its test checks both | TC-530 expects "1/2" to become "2/2"; its test checks only "2/2" | 53 of 57 | Partly meets | Improve TC-206, 215, 530; TC-003 through API-03 |
-| Scenarios whose expected results describe the outcome | TC-203 says "U1's item is unchanged" | TC-406 says only "Step 2 returns 401. Step 3 returns 200." | Not fully checked | Partly meets | Update each scenario before improving its test |
+| Whether each test function names a scenario that exists | `test_tc_203_another_users_subsection_cant_be_changed` names TC-203, which is in `docs/test-scenarios.md` | None | 60 of 60 | Meets | None needed |
+| Whether the tests for each automated scenario check every expected result | TC-203 expects a 404 message and an unchanged item, and its test checks both | TC-530 expects the count to go from "1/2" to "2/2", but its test checks only "2/2" | 53 of 57 | Partly meets | Improve TC-206, 215 and 530. TC-003 is improved under API-03 |
+| Whether each scenario's expected results describe the outcome, and not only the response | TC-203 says "U1's item is unchanged" | TC-406 says only "Step 2 returns 401. Step 3 returns 200." | Not fully checked | Partly meets | Update each scenario before improving its test |
 
-| Scenario | Expected, but not checked |
+| Scenario | What it expects that its test doesn't check |
 |---|---|
-| TC-003 | The redirect to `/` (tested through the API instead) |
-| TC-206 | "No effect" for forgot-password and reset-password |
-| TC-215 | Similar response times (only a warning) |
-| TC-530 | That the count starts at 1/2 |
+| TC-003 | The page redirects to `/`. Its test uses the API instead of the browser |
+| TC-206 | A refused request to ask for a reset link, or to set a new password, has no effect |
+| TC-215 | The two responses take a similar time. Its test only warns if they don't |
+| TC-530 | The count shows "1/2" before the item is marked |
 
 **Expected results that stop at the response:** at least TC-125, 126, 215, 301, 406 and 427. Not every scenario has been reviewed for this.
 
@@ -519,20 +521,20 @@ Use the **function** count as the headline. TC-221 (20 cases) and TC-206 (8 case
 
 Scored by AI from reading the code at `baseline`.
 
-| Test | Tested | Missing | Result | Plan |
+| Test | What the test checks | What the test doesn't check | Result | Plan |
 |---|---|---|---|---|
-| TC-103, 118, 126, 131, 200, 201, 202, 203, 204, 206, 209, 210, 211, 213, 217, 221, 227, 228, 230, 231 | Every required part | – | Meets (20) | – |
-| TC-003, 125, 427 | Status, username | The session cookie | Partly (3) | Improve |
-| TC-129, 208 | Status, cookie | The username in the body | Partly (2) | Improve last (little gain) |
-| TC-215, 301 | Status, message | That no cookie is set | Partly (2) | Improve |
-| TC-020 | Status, field names, token | The username's value | Partly | Improve |
-| TC-212 | Status, and the note read back | The note in the save response | Partly | Improve |
-| TC-229 (app origins) | Status, CORS headers | The empty body of the 204 | Partly | Improve |
-| TC-229 (other origins) | The preflight response in full | The status and body of `/api/auth/me` | Partly | Improve |
-| TC-232 | The 401 in full, the body of `/api/auth/me` | The status of `/api/auth/me` | Partly | Improve |
-| TC-233 | Status, content type | The content of the file | Partly | Improve |
-| TC-222 | Statuses (and the effect, read back) | Both bodies | Doesn't meet | Improve |
-| TC-406 | Statuses | Error message, username, cookie and no cookie | Doesn't meet | Improve |
+| TC-103, 118, 126, 131, 200, 201, 202, 203, 204, 206, 209, 210, 211, 213, 217, 221, 227, 228, 230 and 231 | Every required part of the response | Nothing is missing | Meets (20) | None needed |
+| TC-003, 125 and 427 | The status and the username | That signing in sets a session cookie | Partly (3) | Improve all three to check the cookie |
+| TC-129 and 208 | The status and the cookie's settings | The username in the body | Partly (2) | Improve both last, because the gain is small |
+| TC-215 and 301 | The status and the error message | That a refused sign-in sets no cookie | Partly (2) | Improve both to check that no cookie is set |
+| TC-020 | The status, the names of the fields, and the token's format | That the username is the right one | Partly | Improve to check the username |
+| TC-212 | The status, and the note when it's read back | The note in the response to the save itself | Partly | Improve to check the note in that response |
+| TC-229, for the app's own origins | The status and the CORS headers | That the 204 response has an empty body | Partly | Improve to check the empty body |
+| TC-229, for other origins | Everything in the preflight response | The status and body of the `GET /api/auth/me` response | Partly | Improve to check both |
+| TC-232 | Everything in the 401 response, and the body of the `GET /api/auth/me` response | The status of the `GET /api/auth/me` response | Partly | Improve to check that status |
+| TC-233 | The status and the content type | That the content is the right file | Partly | Improve to check the content |
+| TC-222 | The status of both responses, and the effect when it's read back | The body of both responses | Doesn't meet | Improve to check both bodies |
+| TC-406 | The status of both responses | The error message and the lack of a cookie when refused; the username and the cookie when allowed | Doesn't meet | Improve to check all four |
 
 **Judgment calls (agreed):**
 
@@ -585,20 +587,20 @@ Scored by AI from reading the code and tests at `baseline`. "Passes" and "falls 
 
 | Response | Endpoint | Example that passes | Example that falls short | Result | Plan |
 |---|---|---|---|---|---|
-| Errors `{error}` | Any (example: `PATCH /api/subsections/:id`) | TC-203 compares the whole body | None | Meets | – |
-| Register | `POST /api/auth/register` | TC-001 compares the whole body | None | Meets | – |
-| Sign in, website | `POST /api/auth/login` | TC-227 compares the whole body | None | Meets | – |
-| Log out | `POST /api/auth/logout` | TC-231 compares the whole body | None | Meets | – |
-| Reset password | `POST /api/auth/reset-password` | TC-126 compares the whole body | None | Meets | – |
-| `me`, signed out | `GET /api/auth/me` | TC-232 compares the whole body | None | Meets | – |
-| Sign in, app | `POST /api/auth/login` with `X-Far-Notes-Client: app` | TC-020 checks the exact field names and the token's format | TC-020 doesn't check `username`'s value or type | Partly meets | Improve TC-020 |
-| List of sections | `GET /api/regulations?part=` | TC-118 checks `covered is True` | No test checks all fields, or that there are no extras | Partly meets | Improve TC-118 |
-| Change a section | `PATCH /api/regulations/:id?part=` | TC-211 checks the heading | `isLocked` and `subsections` unchecked | Partly meets | Improve TC-222 |
-| Change a study item | `PATCH /api/subsections/:id?part=` | TC-230 checks `notes` | The other 5 fields unchecked | Partly meets | Improve TC-212 |
-| `me`, signed in | `GET /api/auth/me` | None | No test reads it | Doesn't meet | Automate TC-224 |
-| Forgot password | `POST /api/auth/forgot-password` | None | No test gets its 200 response | Doesn't meet | Automate TC-130 |
-| Add a section | `POST /api/regulations?part=` | None | TC-010 checks only the 201 status | Doesn't meet | Improve `create_section`, the helper that gets it |
-| JSON content type | Any | None | No API test checks it (TC-233 checks JavaScript) | Doesn't meet (not counted) | Improve, with the shared shape check |
+| Any error, as `{error}` | Any endpoint. The example is `PATCH /api/subsections/:id?part=` | TC-203 compares the whole body | None | Meets | None needed |
+| An account was created | `POST /api/auth/register` | TC-001 compares the whole body | None | Meets | None needed |
+| A person signed in on the website | `POST /api/auth/login` | TC-227 compares the whole body | None | Meets | None needed |
+| A person logged out | `POST /api/auth/logout` | TC-231 compares the whole body | None | Meets | None needed |
+| A new password was set | `POST /api/auth/reset-password` | TC-126 compares the whole body | None | Meets | None needed |
+| Who is signed in, when nobody is | `GET /api/auth/me` | TC-232 compares the whole body | None | Meets | None needed |
+| A person signed in on the app | `POST /api/auth/login` with `X-Far-Notes-Client: app` | TC-020 checks the exact field names and the token's format | TC-020 doesn't check the value or type of `username` | Partly meets | Improve TC-020 to check `username` |
+| The list of sections and their study items | `GET /api/regulations?part=` | TC-118 checks that `covered` is exactly true | No test checks every field, or that there are no extra ones | Partly meets | Improve TC-118 to use the shared shape check |
+| A section's heading was changed | `PATCH /api/regulations/:id?part=` | TC-211 checks the heading | No test checks `isLocked` and `subsections` in this response | Partly meets | Improve TC-222 to use the shared shape check |
+| A study item was changed | `PATCH /api/subsections/:id?part=` | TC-230 checks `notes` | No test checks the other five fields in this response | Partly meets | Improve TC-212 to use the shared shape check |
+| Who is signed in, when someone is | `GET /api/auth/me` | None | No test reads this response | Doesn't meet | Automate TC-224 |
+| A reset link was requested | `POST /api/auth/forgot-password` | None | No test gets a successful response from it | Doesn't meet | Automate TC-130 |
+| A section was added | `POST /api/regulations?part=` | None | TC-010 checks only the 201 status | Doesn't meet | Improve `create_section`, the test helper that gets this response |
+| The content type of any JSON response | Any endpoint | None | No API test checks it. TC-233 checks the content type of a JavaScript file | Doesn't meet (not counted) | Improve by adding it to the shared shape check |
 
 The Flutter app reads these types strictly: `null` for `date` or `notes` would make it fail to load the list (`app/lib/core.dart:18`). Only the device tests read real server data through that code.
 
@@ -646,24 +648,24 @@ A good side-effect check:
 
 Scored by AI from reading the code and tests at `baseline`.
 
-| What the user tries to do | Outcome | Endpoint | A test that proves the effect | A test that doesn't | Result | Plan |
+| What the user tries to do | Outcome | Endpoint | A test that proves the effect | What isn't proved | Result | Plan |
 |---|---|---|---|---|---|---|
-| Create an account | Allowed | `POST /api/auth/register` | TC-131: the new account has its own study lists | None | Meets | – |
-| Create an account | Refused | same | TC-206: the account can't sign in, so it wasn't created | No test tries invalid or already-used details | Partly meets | Automate TC-305 and 306 |
-| Sign in | Allowed | `POST /api/auth/login` | TC-020: the token it returns opens the study list | TC-003, 125, 406 and 427 never use the session they get | Partly meets | Improve all four |
-| Sign in | Refused | same | TC-213: no cookie is set | TC-215 and 301 don't check for a cookie, and none of the three checks that the user is still signed out | Partly meets | Improve TC-213, 215 and 301 |
-| Log out | Allowed | `POST /api/auth/logout` | TC-209: the old cookie no longer works | None | Meets | – |
-| Log out | Refused | same | TC-206: the user is still signed in | None | Meets | – |
+| Create an account | Allowed | `POST /api/auth/register` | TC-131: the new account has its own study lists | Nothing is missing | Meets | None needed |
+| Create an account | Refused | `POST /api/auth/register` | TC-206: the account can't sign in, so it wasn't created | No test tries invalid details, or details already in use | Partly meets | Automate TC-305 and TC-306 |
+| Sign in | Allowed | `POST /api/auth/login` | TC-020: the token it returns opens the study list | TC-003, 125, 406 and 427 never use the session they get | Partly meets | Improve TC-003, 125, 406 and 427 to use the session |
+| Sign in | Refused | `POST /api/auth/login` | TC-213: no cookie is set | TC-215 and 301 don't check for a cookie, and none of the three checks that the person is still signed out | Partly meets | Improve TC-213, 215 and 301 to check both |
+| Log out | Allowed | `POST /api/auth/logout` | TC-209: the old cookie no longer works | Nothing is missing | Meets | None needed |
+| Log out | Refused | `POST /api/auth/logout` | TC-206: the person is still signed in | Nothing is missing | Meets | None needed |
 | Ask for a reset link | Allowed | `POST /api/auth/forgot-password` | None | No test does this successfully | Doesn't meet | Automate TC-127 |
-| Ask for a reset link | Refused | same | None | TC-206 has a check that always passes (`lambda: True`) | Doesn't meet | Improve TC-206 |
-| Set a new password from a link | Allowed | `POST /api/auth/reset-password` | TC-126: every old session is ended | TC-126 never tries the new or old password | Partly meets | Improve TC-126 |
-| Set a new password from a link | Refused | same | None | TC-206 has a check that always passes, and its link is made up, so the password couldn't change anyway | Doesn't meet | Improve TC-206 |
-| Add a section | Allowed | `POST /api/regulations?part=` | TC-010: the section is still there after a reload | None | Meets | – |
-| Add a section | Refused | same | TC-201: the number of sections is the same | None | Meets | – |
-| Rename a section | Allowed | `PATCH /api/regulations/:id?part=` | TC-222: the name changed, and it's still unlocked and in Part 91 | None | Meets | – |
-| Rename a section | Refused | same | TC-204: the owner's heading is unchanged | None | Meets | – |
-| Change a study item (covered, date or notes) | Allowed | `PATCH /api/subsections/:id?part=` | TC-118: exactly one item is now covered | TC-230 saves notes but doesn't check that covered and date stayed the same | Partly meets | Improve TC-230 |
-| Change a study item | Refused | same | TC-203: the owner's item is unchanged | None | Meets | – |
+| Ask for a reset link | Refused | `POST /api/auth/forgot-password` | None | TC-206 has a check that always passes (`lambda: True`) | Doesn't meet | Improve TC-206 to check that the person's existing link still works |
+| Set a new password from a link | Allowed | `POST /api/auth/reset-password` | TC-126: every old session is ended | TC-126 never tries the new or old password | Partly meets | Improve TC-126 to try both passwords |
+| Set a new password from a link | Refused | `POST /api/auth/reset-password` | None | TC-206 has a check that always passes, and its link is made up, so the password couldn't change anyway | Doesn't meet | Improve TC-206 to use a real link and check that the old password still works |
+| Add a section | Allowed | `POST /api/regulations?part=` | TC-010: the section is still there after a reload | Nothing is missing | Meets | None needed |
+| Add a section | Refused | `POST /api/regulations?part=` | TC-201: the number of sections is the same | Nothing is missing | Meets | None needed |
+| Rename a section | Allowed | `PATCH /api/regulations/:id?part=` | TC-222: the name changed, and it's still unlocked and in Part 91 | Nothing is missing | Meets | None needed |
+| Rename a section | Refused | `PATCH /api/regulations/:id?part=` | TC-204: the owner's heading is unchanged | Nothing is missing | Meets | None needed |
+| Change a study item (its covered mark, date or notes) | Allowed | `PATCH /api/subsections/:id?part=` | TC-118: exactly one item is now covered | TC-230 saves notes but doesn't check that the covered mark and date stayed the same | Partly meets | Improve TC-230 to check the item's other fields |
+| Change a study item (its covered mark, date or notes) | Refused | `PATCH /api/subsections/:id?part=` | TC-203: the owner's item is unchanged | Nothing is missing | Meets | None needed |
 
 ### API-04: Error responses
 
@@ -702,36 +704,36 @@ Scored by AI from reading the code and tests at `baseline`.
 
 Scored by AI from reading the code and tests at `baseline`. The JSON content type and leaked detail aren't checked by any API test, so they're left out of these results and covered by API-02's content-type row.
 
-| Error message | Status | Endpoint | API test | Result | Plan |
+| Error message | Status | Endpoint that returns it | API test that causes it | Result | Plan |
 |---|---|---|---|---|---|
-| Sign in required. | 401 | Any signed-in endpoint | TC-201 | Meets | – |
-| Username or password is incorrect. | 401 | `POST /api/auth/login` | TC-301, but not with an empty password (known bug) | Partly meets | Improve TC-301 |
-| Request origin is not allowed. | 403 | Any write | TC-206 | Meets | – |
-| This regulation heading is protected and cannot be edited. | 403 | `PATCH /api/regulations/:id` | TC-103 | Meets | – |
-| Regulation not found. | 404 | `PATCH /api/regulations/:id` | TC-204 | Meets | – |
-| Subsection not found. | 404 | `PATCH /api/subsections/:id` | TC-203 | Meets | – |
-| Not found. | 404 | Any page | TC-221 | Meets | – |
-| Too many sign-in attempts. Please wait 15 minutes and try again. | 429 | `POST /api/auth/login` | TC-217 | Meets | – |
-| API endpoint not found. | 404 | Unknown API path | None | Doesn't meet | Automate TC-321 |
-| Method not allowed. | 405 | Any page | None | Doesn't meet | Automate TC-226 |
+| Sign in required. | 401 | `GET /api/regulations?part=`, `POST /api/regulations?part=`, `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | TC-201 | Meets | None needed |
+| Username or password is incorrect. | 401 | `POST /api/auth/login` | TC-301, but not with an empty password (a known bug) | Partly meets | Improve TC-301 to try an empty, missing and non-text password |
+| Request origin is not allowed. | 403 | All eight endpoints that change something: `POST` to `/api/auth/login`, `/register`, `/logout`, `/forgot-password` and `/reset-password`, `POST /api/regulations?part=`, `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | TC-206 | Meets | None needed |
+| This regulation heading is protected and cannot be edited. | 403 | `PATCH /api/regulations/:id?part=` | TC-103 | Meets | None needed |
+| Regulation not found. | 404 | `PATCH /api/regulations/:id?part=` | TC-204 | Meets | None needed |
+| Subsection not found. | 404 | `PATCH /api/subsections/:id?part=` | TC-203 | Meets | None needed |
+| Not found. | 404 | Any page or file that isn't on the allowed list | TC-221 | Meets | None needed |
+| Too many sign-in attempts. Please wait 15 minutes and try again. | 429 | `POST /api/auth/login` | TC-217 | Meets | None needed |
+| API endpoint not found. | 404 | Any address under `/api/` that doesn't exist | None | Doesn't meet | Automate TC-321 |
+| Method not allowed. | 405 | Any page or file, when the method isn't `GET` or `HEAD` | None | Doesn't meet | Automate TC-226 |
 | That username or email is already in use. | 409 | `POST /api/auth/register` | None | Doesn't meet | Automate TC-124 |
-| Request body is too large. | 413 | Any with a body | None | Doesn't meet | Automate TC-407 |
+| Request body is too large. | 413 | Every endpoint that reads a request body | None | Doesn't meet | Automate TC-407 |
 | Too many account creation attempts. Please wait 15 minutes and try again. | 429 | `POST /api/auth/register` | None | Doesn't meet | Automate TC-218 |
 | Too many reset requests. Please wait 15 minutes and try again. | 429 | `POST /api/auth/forgot-password` | None | Doesn't meet | Automate TC-219 |
 | Username must be 1-64 characters and use only letters, numbers, periods, underscores, or hyphens. | 400 | `POST /api/auth/register` | None | Doesn't meet | Automate TC-305 |
 | Enter a valid email address. | 400 | `POST /api/auth/register` | None | Doesn't meet | Automate TC-306 |
-| Password must be at least 15 characters. | 400 | `POST /api/auth/register`, `/api/auth/reset-password` | None | Doesn't meet | Automate TC-307, 311 |
-| Password must be 1024 bytes or fewer. | 400 | `POST /api/auth/register`, `/api/auth/reset-password` | None | Doesn't meet | Automate TC-402 |
+| Password must be at least 15 characters. | 400 | `POST /api/auth/register` and `POST /api/auth/reset-password` | None | Doesn't meet | Automate TC-307 (creating an account) and TC-311 (setting a new password) |
+| Password must be 1024 bytes or fewer. | 400 | `POST /api/auth/register` and `POST /api/auth/reset-password` | None | Doesn't meet | Automate TC-402 |
 | This reset link is invalid or has expired. Request a new one. | 400 | `POST /api/auth/reset-password` | None | Doesn't meet | Automate TC-310 |
-| Part must be 61 or 91. | 400 | Any with `?part=` | None | Doesn't meet | Automate TC-312 |
-| Regulation must be text. | 400 | `POST /api/regulations`, `PATCH /api/regulations/:id` | None | Doesn't meet | Automate TC-319 |
-| Covered must be true or false. | 400 | `PATCH /api/subsections/:id` | None | Doesn't meet | Automate TC-313 |
-| Date must be a valid YYYY-MM-DD date. | 400 | `PATCH /api/subsections/:id` | None | Doesn't meet | Automate TC-432 |
-| Notes must be text. | 400 | `PATCH /api/subsections/:id` | None | Doesn't meet | Automate TC-315 |
-| Provide at least one field to update. | 400 | `PATCH /api/subsections/:id` | None | Doesn't meet | Automate TC-316 |
-| Request body must be valid JSON. | 400 | Any with a body | None | Doesn't meet | Automate TC-317 |
-| Invalid request URL. | 400 | Any | None | Doesn't meet | Record |
-| An unexpected server error occurred. | 500 | Any | None | Doesn't meet | Record: hard to cause safely |
+| Part must be 61 or 91. | 400 | `GET /api/regulations?part=`, `POST /api/regulations?part=`, `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | None | Doesn't meet | Automate TC-312 |
+| Regulation must be text. | 400 | `POST /api/regulations?part=` and `PATCH /api/regulations/:id?part=` | None | Doesn't meet | Automate TC-319 |
+| Covered must be true or false. | 400 | `PATCH /api/subsections/:id?part=` | None | Doesn't meet | Automate TC-313 |
+| Date must be a valid YYYY-MM-DD date. | 400 | `PATCH /api/subsections/:id?part=` | None | Doesn't meet | Automate TC-432 |
+| Notes must be text. | 400 | `PATCH /api/subsections/:id?part=` | None | Doesn't meet | Automate TC-315 |
+| Provide at least one field to update. | 400 | `PATCH /api/subsections/:id?part=` | None | Doesn't meet | Automate TC-316 |
+| Request body must be valid JSON. | 400 | Every endpoint that reads a request body | None | Doesn't meet | Automate TC-317 |
+| Invalid request URL. | 400 | Any address that can't be read as a web address | None | Doesn't meet | Record as untested, because it has no scenario |
+| An unexpected server error occurred. | 500 | Any endpoint | None | Doesn't meet | Record as untested, because it's hard to cause safely |
 
 ### SEC-01: Authentication
 
@@ -779,18 +781,18 @@ Scored by AI from reading the code and tests at `baseline`.
 
 | What must be true | Endpoint | A test that proves it | What isn't proved | Result | Plan |
 |---|---|---|---|---|---|
-| A wrong password doesn't sign you in | `POST /api/auth/login` | TC-215 checks the refusal | No check for a cookie, or that the user is still out | Partly meets | Improve TC-215 |
-| An unknown user can't sign in | `POST /api/auth/login` | TC-213 also checks for no cookie | TC-301 doesn't; neither checks `me` | Partly meets | Improve TC-213 and 301 |
-| An empty, missing or non-text password doesn't sign you in | `POST /api/auth/login` | None (TC-302 checks only that the website's form blocks it) | Everything; known bug: answers 200 | Doesn't meet | Improve TC-301 |
-| An almost-right password is refused | `POST /api/auth/login` | TC-406: without its spaces, it's refused | Checks only the status; different case isn't tried | Partly meets | Improve TC-406 |
-| The right password opens only that person's account | `POST /api/auth/login` | TC-002 shows their username; TC-131 shows separate lists | – | Meets | – |
-| The old password stops working after a reset | `POST /api/auth/login`, after `POST /api/auth/reset-password` | None (TC-126 never tries a password) | Everything | Doesn't meet | Improve TC-126 |
-| Creating an account doesn't sign you in | `POST /api/auth/register` | None | Everything | Doesn't meet | Automate TC-123 |
-| Sign-in doesn't reveal which accounts exist | `POST /api/auth/login` | TC-215: the same message either way | Response time only warns, and never fails | Partly meets | Keep as a warning |
+| A wrong password doesn't sign a person in | `POST /api/auth/login` | TC-215 checks that the request is refused | That no cookie is set, and that the person is still signed out | Partly meets | Improve TC-215 to check both |
+| A person with no account can't sign in | `POST /api/auth/login` | TC-213 checks that the request is refused and that no cookie is set | TC-301 doesn't check for a cookie, and neither test checks that the person is still signed out | Partly meets | Improve TC-213 and TC-301 to check both |
+| An empty, missing or non-text password doesn't sign a person in | `POST /api/auth/login` | None. TC-302 checks only that the website's form blocks an empty password | Everything. The server has a known bug here: it answers 200 | Doesn't meet | Improve TC-301 to try all three |
+| A password that's almost right is refused | `POST /api/auth/login` | TC-406: the password without its spaces is refused | TC-406 checks only the status, and no test tries a different letter case | Partly meets | Improve TC-406 to check the whole response and a different letter case |
+| The right password opens only that person's account | `POST /api/auth/login` | TC-002 shows that person's username, and TC-131 shows that each person has their own list | Nothing is missing | Meets | None needed |
+| A person's old password stops working after a reset | `POST /api/auth/login`, after `POST /api/auth/reset-password` | None. TC-126 resets the password but never tries one | Everything | Doesn't meet | Improve TC-126 to try the old and new passwords |
+| Creating an account doesn't sign a person in | `POST /api/auth/register` | None | Everything | Doesn't meet | Automate TC-123 |
+| Signing in doesn't reveal which accounts exist | `POST /api/auth/login` | TC-215: the error message is the same whether or not the account exists | TC-215 only warns about the response time, and never fails because of it | Partly meets | Keep the response time as a warning |
 | Asking for a reset link doesn't reveal which accounts exist | `POST /api/auth/forgot-password` | None | Everything | Doesn't meet | Automate TC-130 |
-| Password guessing is limited | `POST /api/auth/login` | TC-217: blocked on the 9th try, even with the right password | – | Meets | – |
-| Creating accounts and asking for links are limited | `POST /api/auth/register`, `POST /api/auth/forgot-password` | None | Everything | Doesn't meet | Automate TC-218 and 219 |
-| Passwords and hashes never appear in a response | `GET /api/auth/me` | None | Everything | Doesn't meet | Automate TC-224 |
+| The number of password guesses is limited | `POST /api/auth/login` | TC-217: the 9th attempt is blocked, even with the right password | Nothing is missing | Meets | None needed |
+| The number of accounts created, and of reset links requested, is limited | `POST /api/auth/register` and `POST /api/auth/forgot-password` | None | Everything | Doesn't meet | Automate TC-218 and TC-219 |
+| Passwords and password hashes never appear in a response | `GET /api/auth/me` | None | Everything | Doesn't meet | Automate TC-224 |
 
 **Judgment calls (agreed):**
 
@@ -842,21 +844,82 @@ Scored by AI from reading the code and tests at `baseline`.
 
 | What must be true | Endpoint | A test that proves it | What isn't proved | Result | Plan |
 |---|---|---|---|---|---|
-| Page scripts and other sites can't use the cookie | `POST /api/auth/login` | TC-129 checks the cookie's full settings | – | Meets | – |
-| A website sign-in never shows the token | `POST /api/auth/login` | TC-227: it's only in the cookie | – | Meets | – |
-| A made-up or malformed session is refused | Any signed-in endpoint | TC-210 (cookie), TC-232 (app token) | – | Meets | – |
-| Requests from an app origin ignore the cookie | `GET /api/regulations`, `PATCH /api/subsections/:id` | TC-228 | – | Meets | – |
-| Logging out ends the session on the server | `POST /api/auth/logout` | TC-209 (cookie), TC-231 (app token) | – | Meets | – |
-| Resetting a password ends all of that user's sessions, and nobody else's | `POST /api/auth/reset-password` | TC-126: two website sessions are ended | An app session, and another user staying signed in | Partly meets | Improve TC-126 |
-| Logging out removes the browser's cookie | `POST /api/auth/logout` | None (TC-209 and 015 check the server's side) | Everything | Doesn't meet | Improve TC-209 |
-| Logging out leaves your other sessions alone | `POST /api/auth/logout` | None | Everything | Doesn't meet | Automate TC-423 |
-| A session stops working after 7 days | Any signed-in endpoint | None (TC-129 checks only what the cookie says) | Everything | Doesn't meet | Automate TC-225 |
-| Every sign-in gets a new token | `POST /api/auth/login` | None | Everything | Doesn't meet | Improve TC-129 |
-| If the session ends while the tracker is open, you're sent to sign in | `PATCH /api/subsections/:id` | None | Everything | Doesn't meet | Automate TC-326 |
-| The database stores only a hash of the token | Database | None | Everything | Doesn't meet | Record |
+| Scripts on a page, and other websites, can't use the session cookie | `POST /api/auth/login` | TC-129 checks all of the cookie's settings | Nothing is missing | Meets | None needed |
+| Signing in on the website never shows the session token | `POST /api/auth/login` | TC-227: the token is only in the cookie | Nothing is missing | Meets | None needed |
+| A session that's made up or malformed is refused | `GET /api/regulations?part=`, `POST /api/regulations?part=`, `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | TC-210 (a forged cookie) and TC-232 (malformed and unknown app tokens) | Nothing is missing | Meets | None needed |
+| A request that comes from the app's origin ignores the website's cookie | `GET /api/regulations?part=` and `PATCH /api/subsections/:id?part=` | TC-228 | Nothing is missing | Meets | None needed |
+| Logging out ends the session on the server | `POST /api/auth/logout` | TC-209 (the website's cookie) and TC-231 (the app's token) | Nothing is missing | Meets | None needed |
+| Resetting a password ends all of that person's sessions, and nobody else's | `POST /api/auth/reset-password` | TC-126: two website sessions are ended | That the person's app session is ended, and that another person stays signed in | Partly meets | Improve TC-126 to check both |
+| Logging out removes the cookie from the browser | `POST /api/auth/logout` | None. TC-209 and TC-015 check only the server's side | Everything | Doesn't meet | Improve TC-209 to check that the response clears the cookie |
+| Logging out leaves the person's other sessions alone | `POST /api/auth/logout` | None | Everything | Doesn't meet | Automate TC-423 |
+| A session stops working after 7 days | `GET /api/regulations?part=`, `POST /api/regulations?part=`, `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | None. TC-129 checks only what the cookie says | Everything | Doesn't meet | Automate TC-225 |
+| Every sign-in gets a new token | `POST /api/auth/login` | None | Everything | Doesn't meet | Improve TC-129 to sign in twice and compare the tokens |
+| If the session ends while the tracker is open, the person is sent to sign in | `PATCH /api/subsections/:id?part=` | None | Everything | Doesn't meet | Automate TC-326 |
+| The database stores only a hash of the token | None. This is checked in the database | None | Everything | Doesn't meet | Record as untested, because it has no scenario |
 
 **Judgment calls (agreed):**
 
 - The stored hash is recorded, not tested: it has no scenario, and it checks how the server works inside rather than anything a user can see.
 - The cookie has no `Secure` setting. That's a documented choice for a local app on plain `http`, so it isn't scored as a gap.
 - TD-04 asks whether each move between states is tested; SEC-02 asks whether each protection is proved. Logout, reset and expiry appear in both and aren't added together.
+
+### SEC-03: Access control
+
+**Rule:** People can read and change only what's theirs, protected things stay protected even from their owner, and a refusal doesn't reveal what exists.
+
+A good access control test:
+
+- uses two real accounts, one owner and one attacker, both signed in
+- uses a request that would succeed for the owner (a control), so ownership is the only reason for the refusal
+- checks the refusal and the data, read back as the owner
+- tries every way to reach the same thing: each endpoint, the wrong part, extra fields in the body
+- checks that someone else's item gets the same answer as one that doesn't exist
+
+**Category:** outcome.
+
+**Applies to:** each protection.
+
+| Result | When |
+|---|---|
+| Meets | Fully proved |
+| Partly meets | Some of it is proved |
+| Doesn't meet | No API or E2E test proves it |
+
+**Source:** OWASP API1:2023, API3:2023 and API5:2023, and OWASP WSTG (authorization testing).
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Protections that meet it** | **7 of 15** | Not measured yet |
+| … partly meet / don't meet | 3 / 5 | Not measured yet |
+| **Deliberate bugs caught** | Not run yet | Not run yet |
+
+**Deliberate bugs, chosen before any test is improved:**
+
+1. Another user's locked section answers 403, because the locked check runs before the ownership check (TC-204). The baseline is expected to miss it.
+2. A study item's title can be changed through the API (TC-223). The baseline is expected to miss it.
+3. Another user's study item can be changed, because the ownership check is removed (TC-203). The baseline is expected to **catch** it, which shows where the original tests were already strong.
+
+#### Baseline result for each protection
+
+Scored by AI from reading the code and tests at `baseline`. All seven protections that meet the rule are covered by P0 tests.
+
+| What must be true | Endpoint | A test that proves it | What isn't proved | Result | Plan |
+|---|---|---|---|---|---|
+| Signed-out visitors are sent to the sign-in page | `GET` `/`, `/index.html`, `/app.js` and `/app-core.js` | TC-200 | Nothing is missing | Meets | None needed |
+| A person sees only their own list | `GET /api/regulations?part=` | TC-131: a second person's list has its own items, with no progress or notes from the first | Nothing is missing | Meets | None needed |
+| A person can't change another user's study item | `PATCH /api/subsections/:id?part=` | TC-203: the request is refused, and the item is unchanged for its owner | Nothing is missing | Meets | None needed |
+| A person can't rename a section that another user added | `PATCH /api/regulations/:id?part=` | TC-204: the request is refused, and the heading is unchanged for its owner | Nothing is missing | Meets | None needed |
+| A person can't rename a locked section, even in their own list | `PATCH /api/regulations/:id?part=` | TC-103: the request is refused, and the heading is unchanged | Nothing is missing | Meets | None needed |
+| The server's own files are never sent to a visitor | `GET` any address that isn't on the allowed list | TC-221 | Nothing is missing | Meets | None needed |
+| Other websites can't read a person's data | `OPTIONS /api/regulations?part=` and `GET /api/auth/me` | TC-229 | Nothing is missing | Meets | None needed |
+| Signed-out requests for data are refused | `GET /api/regulations?part=`, `POST /api/regulations?part=`, `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | TC-201 tries three of the four | Renaming a section while signed out | Partly meets | Improve TC-201 to try renaming a section |
+| Extra fields in a request can't unlock a section, move it to another part or change its owner | `POST /api/regulations?part=` and `PATCH /api/regulations/:id?part=` | TC-222 tries extra fields when renaming a section | Extra fields when adding a section | Partly meets | Improve TC-222 to try adding a section |
+| Other websites can't make changes for a signed-in person | All eight endpoints that change something: `POST` to `/api/auth/login`, `/register`, `/logout`, `/forgot-password` and `/reset-password`, `POST /api/regulations?part=`, `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | TC-206: 6 of its 8 cases prove that nothing changed | That asking for a reset link and setting a new password have no effect | Partly meets | Improve TC-206 to check both |
+| Another user's locked section looks as if it doesn't exist: the answer is 404, not 403 | `PATCH /api/regulations/:id?part=` | None | Everything | Doesn't meet | Improve TC-204 to try a locked section |
+| Extra fields in a request can't change a study item's title, its code or the section it belongs to | `PATCH /api/subsections/:id?part=` | None | Everything | Doesn't meet | Automate TC-223 |
+| A section or study item can't be changed by asking for it under the wrong part, such as a Part 61 item with `?part=91` | `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | None | Everything | Doesn't meet | Automate TC-205, after adding a section to it |
+| Sections and study items can't be deleted | `DELETE /api/regulations/:id?part=` and `DELETE /api/subsections/:id?part=` | None | Everything | Doesn't meet | Automate TC-105 |
+| Changing a section or study item that doesn't exist gets the same answer as changing someone else's, so nobody can tell which exist | `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | None compares the two answers | Everything | Doesn't meet | Automate TC-320 |
