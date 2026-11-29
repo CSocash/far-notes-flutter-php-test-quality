@@ -12,7 +12,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, and CODE-01 to CODE-03) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, and CODE-01 to CODE-04) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -60,7 +60,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 | **CODE-01** | Fixtures | Each test gets its own clean setup and cleans up after itself | Reliability and realism |
 | **CODE-02** | Parametrization | The same check on many inputs is one test with a list of inputs | Clarity |
 | **CODE-03** | Markers | Labels such as `smoke` and `mobile` are registered and accurate | Clarity |
-| CODE-04 | No duplication | Values and helpers are defined once | Clarity |
+| **CODE-04** | No duplication | Values and helpers are defined once | Clarity |
 | CODE-05 | Linting | A tool catches code mistakes automatically | Reliability and realism |
 
 ### UI testing (pass 2)
@@ -1139,3 +1139,58 @@ Scored by AI from pytest's list of tests, the runs named here, and reading the c
 
 - The new labels move 13 tests out of "Mobile" in the Allure report. "Mobile" then shows only the two device tests, when they're run.
 - The `smoke` group stays large (56 of the 91 tests in a normal run), because the whole run takes about 11 seconds.
+
+### CODE-04: No harmful duplication
+
+**Rule:** A value or step that would have to change in several places at once is defined once. Repetition that makes a test easier to read is fine.
+
+**How to decide:** if the app changed, would someone have to find and edit every copy? If so, define it once. If each copy could change on its own, leave it.
+
+Good practice:
+
+- shared helpers, messages and page elements have one home
+- values that must match each other come from the same place
+- a test still reads from top to bottom without jumping between files
+- expected results are written in the tests, never copied from the app's own code, or a mistake in the app would also change the expectation
+
+**Category:** clarity.
+
+**Applies to:** each property of the whole Python suite. Results are scored as in CODE-01.
+
+**Source:** pytest documentation (sharing fixtures), and Playwright documentation (page object models).
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Properties that meet it** | **1 of 8** | Not measured yet |
+| … partly meet / don't meet | 7 / 0 | Not measured yet |
+
+A bug can't show less duplication, so the proof is how many test files need editing when the app changes:
+
+| Change to the app | Files to edit at baseline | Files to edit when improved (target) |
+|---|---|---|
+| "Sign in required." is reworded | 3 | 1 |
+| "Username or password is incorrect." is reworded | 3 | 1 |
+| "Connected to SQLite" is reworded on the website | 6 | 2: `TrackerPage`, and TC-002, which checks the text as an expected result |
+
+#### Baseline result for each property
+
+Scored by AI after scanning the test files with a script and judging which repeats matter.
+
+| What must be true | Example that passes | Example that falls short | Result | Plan |
+|---|---|---|---|---|
+| Expected results are written in the tests and not taken from the app's code | Every error message is typed out in the tests | None | Meets | None needed |
+| Each error message is defined once | "This regulation heading is protected and cannot be edited." is written in one test only (TC-103) | "Sign in required." is in three files, "Username or password is incorrect." in three and "Request origin is not allowed." in two | Partly meets | Put shared messages in one file in `tests/support` |
+| Each helper is defined once | `register_user` is used across the suite | `wait_for_saved` is copied, word for word, into the iOS and Android test files. `login` in `test_auth.py` sends the same request as `sign_in` | Partly meets | Move `wait_for_saved` to `tests/support`. Keep one function that signs in without checking, and have `sign_in` use it |
+| Test passwords are defined once | `DEFAULT_PASSWORD` is used to create users | The same password is typed again in `test_auth.py` and `test_origin.py` | Partly meets | Use `DEFAULT_PASSWORD` in both |
+| The steps to open the tracker with made-up data are defined once | `TrackerPage.goto` opens the page and waits for it to load | Four files each set up the made-up server answers in their own way, and the "Connected to SQLite" text is in six website files | Partly meets | Make one fixture that opens the tracker with made-up data, and wait for it through `TrackerPage` |
+| Each element of a page is described once | `TrackerPage` describes the toolbar buttons | The search box and the results count are described again in `test_tracker_security.py`, and the part menu in `test_touch_layout.py` | Partly meets | Use `TrackerPage` in both |
+| Values that must match come from one place | `preflight()` supplies the made-up section used by the component tests | TC-211 and TC-212 each type the harmful text twice, in the API test and in the browser test. If one changed, the two halves would no longer prove the same thing | Partly meets | Put both texts in one file in `tests/support` |
+| Steps shared by the iOS and Android apps are defined once | Both apps have the same method names, so the tests read the same way | `pause`, `tap`, `wait_for_tracker` and others are written in both `IosApp` and `AndroidApp` | Partly meets | Decide with the Mobile rules, because some differences are real |
+
+**Judgment calls:**
+
+- Some repetition stays. "91.103(a)" appears 25 times and `/api/regulations?part=91` 20 times. They're short, clear and make each test readable.
+- A stub's error message may come from the same place as the test's expected message. The API tests check that message against the real server, so sharing it keeps the stub from drifting away from what the server really sends (UI-04).
