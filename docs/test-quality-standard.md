@@ -10,7 +10,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, and API-01) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 and API-02) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -38,7 +38,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 | Rule | Name | What it's about | Category |
 |---|---|---|---|
 | **API-01** | Agreement | Status, headers and body are all checked and tell the same story | Response agreement |
-| API-02 | Schema | The response has the right fields and types, and nothing that shouldn't be there | Response agreement |
+| **API-02** | Schema | The response has the right fields and types, and nothing that shouldn't be there | Response agreement |
 | API-03 | Side effects | Read the data back to prove what changed and what didn't | Outcome |
 | API-04 | Error responses | Each kind of error gives the right status and message | Response agreement |
 
@@ -536,3 +536,67 @@ Scored by AI from reading the code at `baseline`.
 - TC-217: the 8 failed attempts count as setup for the 9th, so checking only their status is enough.
 - TC-118 and TC-131: the save counts as setup for the read that follows.
 - TC-209: the logout counts as setup for the replayed cookie.
+
+### API-02: The response has the right shape
+
+**Rule:** For each kind of response, at least one test checks that it has exactly the right fields, each with the right type, and nothing that shouldn't be there.
+
+A good schema check:
+
+- compares the whole set of field names, so a missing or extra field fails
+- checks types strictly: `true` isn't `1`, and `""` isn't `null`
+- checks every item in a list, including nested ones, and that the list isn't empty
+- proves that private data never appears: password hash or salt, `user_id`, another user's email
+- checks that the content type is JSON
+
+**Category:** response agreement.
+
+**Applies to:** each kind of response, not each test. One full check per kind is enough.
+
+| Result | When |
+|---|---|
+| Meets | Every field's name and type is checked, and there are no extras |
+| Partly meets | Some fields are checked |
+| Doesn't meet | None, or the status only |
+
+The content type is reported on its own row and isn't part of the count.
+
+**New tests:** prefer adding the check to an existing test that already gets the response.
+
+**Source:** the project's API reference, and OWASP API3:2023 (excessive data exposure).
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Kinds of response that meet it** | **6 of 13** | Not measured yet |
+| … partly meet / don't meet | 4 / 3 | Not measured yet |
+| **Deliberate bugs caught** | Not run yet | Not run yet |
+
+**Deliberate bug, chosen before any test is improved:** add `user_id` to each section the server returns.
+
+#### Baseline result for each kind of response
+
+Scored by AI from reading the code and tests at `baseline`. "Passes" and "falls short" each show one real case.
+
+| Response | Endpoint | Example that passes | Example that falls short | Result |
+|---|---|---|---|---|
+| Errors `{error}` | Any (example: `PATCH /api/subsections/:id`) | TC-203 compares the whole body | None | Meets |
+| Register | `POST /api/auth/register` | TC-001 compares the whole body | None | Meets |
+| Sign in, website | `POST /api/auth/login` | TC-227 compares the whole body | None | Meets |
+| Log out | `POST /api/auth/logout` | TC-231 compares the whole body | None | Meets |
+| Reset password | `POST /api/auth/reset-password` | TC-126 compares the whole body | None | Meets |
+| `me`, signed out | `GET /api/auth/me` | TC-232 compares the whole body | None | Meets |
+| Sign in, app | `POST /api/auth/login` with `X-Far-Notes-Client: app` | TC-020 checks the exact field names and the token's format | TC-020 doesn't check `username`'s value or type | Partly meets |
+| List of sections | `GET /api/regulations?part=` | TC-118 checks `covered is True` | No test checks all fields, or that there are no extras | Partly meets |
+| Change a section | `PATCH /api/regulations/:id?part=` | TC-211 checks the heading | `isLocked` and `subsections` unchecked | Partly meets |
+| Change a study item | `PATCH /api/subsections/:id?part=` | TC-230 checks `notes` | The other 5 fields unchecked | Partly meets |
+| `me`, signed in | `GET /api/auth/me` | None | No test reads it | Doesn't meet |
+| Forgot password | `POST /api/auth/forgot-password` | None | No test gets its 200 response | Doesn't meet |
+| Add a section | `POST /api/regulations?part=` | None | TC-010 checks only the 201 status | Doesn't meet |
+| JSON content type | Any | None | No API test checks it (TC-233 checks JavaScript) | Doesn't meet (not counted) |
+
+The Flutter app reads these types strictly: `null` for `date` or `notes` would make it fail to load the list (`app/lib/core.dart:18`). Only the device tests read real server data through that code.
+
+The same check can be run on the stubs in `tests/mocks/data.py` for UI-04. It's to be written once, in plain Python.
