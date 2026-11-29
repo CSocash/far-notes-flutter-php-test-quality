@@ -12,7 +12,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, and SEC-01 to SEC-03) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, and SEC-01 to SEC-04) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -51,7 +51,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 | **SEC-01** | Authentication | Wrong credentials gain nothing; right ones gain only that user's access | Outcome |
 | **SEC-02** | Sessions | Sessions work while valid, and stop after logout, reset or expiry | Outcome |
 | **SEC-03** | Access control | Users can't read or change anyone else's data or protected items | Outcome |
-| SEC-04 | Injection | Harmful input is handled as plain data and never run | Input coverage |
+| **SEC-04** | Injection | Harmful input is handled as plain data and never run | Input coverage |
 
 ### Test code (pytest and Python) (pass 1)
 
@@ -295,11 +295,11 @@ A good decision table:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Decisions that meet it** | **3 of 7** | Not measured yet |
-| … partly meet / don't meet | 3 / 1 | Not measured yet |
+| **Decisions that meet it** | **2 of 7** | Not measured yet |
+| … partly meet / don't meet | 4 / 1 | Not measured yet |
 | **Deliberate bugs caught** | Not run yet | Not run yet |
 
-Decisions are the headline. A row count (41 of 55) would be inflated by the 20 rows of TC-221.
+Decisions are the headline. A count of combinations (37 of 55) would be inflated by the 16 that TC-221 tests.
 
 #### Baseline result for each decision
 
@@ -307,7 +307,7 @@ Scored by AI from reading the code and tests at `baseline`. The combination of t
 
 | Decision the app makes | Conditions that are combined | Combinations tested | Combinations not tested | Count | Result | Plan |
 |---|---|---|---|---|---|---|
-| Whether to send a file that should never be sent | 10 forbidden paths, each while signed in and signed out | All of them (TC-221) | None | 20 of 20 | Meets | None needed |
+| Whether to send a file that should never be sent | 10 forbidden paths, each while signed in and signed out | The 8 ordinary paths, signed in and signed out (TC-221) | The 2 paths containing `..`, signed in and signed out: Playwright rewrites them before sending, so they repeat another case | 16 of 20 | Partly meets | Improve TC-221 to send those paths unchanged |
 | Whether to show a page or redirect to another | The tracker page or a sign-in page, each while signed in and signed out | All of them (TC-200, TC-202, TC-002 and the E2E tests) | None | 4 of 4 | Meets | None needed |
 | Whether to sign someone in | A known user with the right password; a known user with a wrong password; an unknown user with any password (the password makes no difference) | All of them (TC-003, TC-215 and TC-301) | None | 3 of 3 | Meets | None needed |
 | Whether to accept a request, given the website or app it came from | Four origins (no `Origin` header, this website, the app, another website), each with no credentials, with a cookie and with a bearer token | 7 of the 12, one of them only by the E2E tests | No `Origin` header with a bearer token; this website with no credentials; this website with a bearer token; the app with no credentials; another website with no credentials | 7 of 12 | Partly meets | Automate TC-207 (no `Origin` header) and add a bearer token to it. Record the other four as untested |
@@ -317,6 +317,7 @@ Scored by AI from reading the code and tests at `baseline`. The combination of t
 
 - **Another user's locked section:** "not yours" (404) must win over "locked" (403), because a 403 would reveal that the section exists. The code checks ownership first, but no test would notice if the order changed.
 - **No `Origin` header with a bearer token** is what the Flutter app sends. Only the device tests cover it.
+- **Score corrected 2026-11-29:** TC-221 was first scored as complete (20 of 20, with 3 decisions meeting the rule). Four of its 20 runs repeat other cases (see SEC-04).
 - **Plan corrected 2026-11-29:** TC-205 covered only study items, so it's to be extended to sections. Another user's locked section goes into TC-204 instead of being recorded.
 
 ### TD-04: State transitions
@@ -923,3 +924,60 @@ Scored by AI from reading the code and tests at `baseline`. All seven protection
 | A section or study item can't be changed by asking for it under the wrong part, such as a Part 61 item with `?part=91` | `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | None | Everything | Doesn't meet | Automate TC-205, after adding a section to it |
 | Sections and study items can't be deleted | `DELETE /api/regulations/:id?part=` and `DELETE /api/subsections/:id?part=` | None | Everything | Doesn't meet | Automate TC-105 |
 | Changing a section or study item that doesn't exist gets the same answer as changing someone else's, so nobody can tell which exist | `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | None compares the two answers | Everything | Doesn't meet | Automate TC-320 |
+
+### SEC-04: Injection
+
+**Rule:** Anything a person can type or send is handled as plain data. It's never run as a script, a database command or a file path.
+
+A good injection test:
+
+- uses a payload that would visibly work if the protection failed
+- proves that the payload reached the app unchanged, so the test can't pass because a tool altered it on the way
+- checks that the data comes back exactly as sent, and that nothing else was harmed
+- covers each place it's used: the database, the page, links, error messages and file paths
+
+**Category:** input coverage.
+
+**Applies to:** each place where typed or sent data is used.
+
+| Result | When |
+|---|---|
+| Meets | Fully proved |
+| Partly meets | Some of it is proved |
+| Doesn't meet | Nothing proves it |
+
+**Source:** OWASP WSTG (input validation testing), OWASP ASVS (encoding and injection), and OWASP Top 10 (injection).
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Places that meet it** | **3 of 10** | Not measured yet |
+| … partly meet / don't meet | 1 / 6 | Not measured yet |
+| **Deliberate bugs caught** | Not run yet | Not run yet |
+
+**Deliberate bugs, chosen before any test is improved:**
+
+1. A path containing `..` sends the server's own file (TC-221). The baseline is expected to miss it.
+2. The pop-up message is inserted as HTML (TC-525). The baseline is expected to miss it.
+3. A heading is inserted into the page as HTML (TC-211). The baseline is expected to **catch** it.
+
+#### Baseline result for each place
+
+Scored by AI from reading the code and tests at `baseline`.
+
+| What must be true | Where the data goes | A test that proves it | What isn't proved | Result | Plan |
+|---|---|---|---|---|---|
+| A database command typed as a username doesn't sign a person in | `POST /api/auth/login` | TC-213: the request is refused and no cookie is set | Nothing is missing | Meets | None needed |
+| A heading containing HTML is shown as text | `PATCH /api/regulations/:id?part=`, then the tracker page | TC-211: saved exactly as sent, and no script runs on the page | Nothing is missing | Meets | None needed |
+| A note containing HTML is shown as text | `PATCH /api/subsections/:id?part=`, then the tracker page and its search | TC-212: saved exactly as sent, and no script runs on the page | Nothing is missing | Meets | None needed |
+| A heading can't create a dangerous link | The heading's link on the tracker page | TC-010: a numbered heading links only to the eCFR | That a heading without a number has no link at all | Partly meets | Improve TC-211 to check that its heading has no link |
+| A database command typed as a heading is saved as text | `PATCH /api/regulations/:id?part=` | None | Everything | Doesn't meet | Automate TC-214 |
+| A database command typed as a note is saved as text | `PATCH /api/subsections/:id?part=` | None | Everything | Doesn't meet | Improve TC-212 to try one |
+| A database command typed as an email address does no harm | `POST /api/auth/register` and `POST /api/auth/forgot-password` | None | Everything | Doesn't meet | Record as untested, because it has no scenario |
+| An error message containing HTML is shown as text | The pop-up message on the tracker page | None. TC-525 shows an error with ordinary text | Everything | Doesn't meet | Improve TC-525 to use a message containing HTML |
+| A path with `..` in it can't reach the server's own files | `GET` any address | None. TC-221 tries, but its paths are changed before they're sent | Everything | Doesn't meet | Improve TC-221 to send the paths unchanged |
+| The Flutter app shows HTML in headings and notes as text | The app's tracker screen | None | Everything | Doesn't meet | Record as untested, because it has no scenario |
+
+**Confirmed on 2026-11-29, on a throwaway server:** Playwright turns `/../backend/router.php` and `/%2e%2e/backend/router.php` into `/backend/router.php` before sending them, so 4 of TC-221's 20 runs repeat its first path. Six paths containing `..` or other tricks, sent unchanged, were all refused with 404. The app is safe here, but the test doesn't prove it.
