@@ -11,7 +11,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, and SEC-01) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 and SEC-02) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -48,7 +48,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 | Rule | Name | What it's about | Category |
 |---|---|---|---|
 | **SEC-01** | Authentication | Wrong credentials gain nothing; right ones gain only that user's access | Outcome |
-| SEC-02 | Sessions | Sessions work while valid, and stop after logout, reset or expiry | Outcome |
+| **SEC-02** | Sessions | Sessions work while valid, and stop after logout, reset or expiry | Outcome |
 | SEC-03 | Access control | Users can't read or change anyone else's data or protected items | Outcome |
 | SEC-04 | Injection | Harmful input is handled as plain data and never run | Input coverage |
 
@@ -797,3 +797,66 @@ Scored by AI from reading the code and tests at `baseline`.
 - Response time stays a warning, because a fixed limit would fail at random on a busy computer. That row can reach "partly meets" at most.
 - Two known behaviors are left out: registering reveals whether a name is taken (TC-216), and resetting a password has no limit on attempts (TC-220).
 - A weakness can appear under several rules: TC-215's missing cookie check counts in API-01, API-03 and SEC-01. Results are never added across rules, so nothing is counted twice, but improving one test can raise several scores.
+
+### SEC-02: Sessions
+
+**Rule:** A session works only for its owner, only while it's valid, and stops on the server when it ends. Ending one session affects only the sessions it should.
+
+A good session test:
+
+- proves that the session works first (a control), so its end is the only explanation for the refusal
+- replays the old token by hand instead of trusting that the browser forgot it
+- covers both kinds: the website's cookie and the app's bearer token
+- checks who is not affected: the person's other sessions, and other users
+- sets the expiry in the test database instead of waiting
+
+**Category:** outcome.
+
+**Applies to:** each session protection.
+
+| Result | When |
+|---|---|
+| Meets | Fully proved |
+| Partly meets | Some of it is proved |
+| Doesn't meet | No API or E2E test proves it |
+
+**Source:** OWASP ASVS (session management), and OWASP WSTG (session management testing).
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Protections that meet it** | **5 of 12** | Not measured yet |
+| … partly meet / don't meet | 1 / 6 | Not measured yet |
+| **Deliberate bugs caught** | Not run yet | Not run yet |
+
+**Deliberate bugs, chosen before any test is improved:**
+
+1. An expired session still works, because the expiry check is removed (TC-225).
+2. Resetting one password signs out every user, because the `WHERE` is removed (TC-126).
+
+#### Baseline result for each protection
+
+Scored by AI from reading the code and tests at `baseline`.
+
+| What must be true | Endpoint | A test that proves it | What isn't proved | Result | Plan |
+|---|---|---|---|---|---|
+| Page scripts and other sites can't use the cookie | `POST /api/auth/login` | TC-129 checks the cookie's full settings | – | Meets | – |
+| A website sign-in never shows the token | `POST /api/auth/login` | TC-227: it's only in the cookie | – | Meets | – |
+| A made-up or malformed session is refused | Any signed-in endpoint | TC-210 (cookie), TC-232 (app token) | – | Meets | – |
+| Requests from an app origin ignore the cookie | `GET /api/regulations`, `PATCH /api/subsections/:id` | TC-228 | – | Meets | – |
+| Logging out ends the session on the server | `POST /api/auth/logout` | TC-209 (cookie), TC-231 (app token) | – | Meets | – |
+| Resetting a password ends all of that user's sessions, and nobody else's | `POST /api/auth/reset-password` | TC-126: two website sessions are ended | An app session, and another user staying signed in | Partly meets | Improve TC-126 |
+| Logging out removes the browser's cookie | `POST /api/auth/logout` | None (TC-209 and 015 check the server's side) | Everything | Doesn't meet | Improve TC-209 |
+| Logging out leaves your other sessions alone | `POST /api/auth/logout` | None | Everything | Doesn't meet | Automate TC-423 |
+| A session stops working after 7 days | Any signed-in endpoint | None (TC-129 checks only what the cookie says) | Everything | Doesn't meet | Automate TC-225 |
+| Every sign-in gets a new token | `POST /api/auth/login` | None | Everything | Doesn't meet | Improve TC-129 |
+| If the session ends while the tracker is open, you're sent to sign in | `PATCH /api/subsections/:id` | None | Everything | Doesn't meet | Automate TC-326 |
+| The database stores only a hash of the token | Database | None | Everything | Doesn't meet | Record |
+
+**Judgment calls (agreed):**
+
+- The stored hash is recorded, not tested: it has no scenario, and it checks how the server works inside rather than anything a user can see.
+- The cookie has no `Secure` setting. That's a documented choice for a local app on plain `http`, so it isn't scored as a gap.
+- TD-04 asks whether each move between states is tested; SEC-02 asks whether each protection is proved. Logout, reset and expiry appear in both and aren't added together.
