@@ -12,7 +12,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, and CODE-01) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, CODE-01 and CODE-02) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -58,7 +58,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 | Rule | Name | What it's about | Category |
 |---|---|---|---|
 | **CODE-01** | Fixtures | Each test gets its own clean setup and cleans up after itself | Reliability and realism |
-| CODE-02 | Parametrization | The same check on many inputs is one test with a list of inputs | Clarity |
+| **CODE-02** | Parametrization | The same check on many inputs is one test with a list of inputs | Clarity |
 | CODE-03 | Markers | Labels such as `smoke` and `mobile` are registered and accurate | Clarity |
 | CODE-04 | No duplication | Values and helpers are defined once | Clarity |
 | CODE-05 | Linting | A tool catches code mistakes automatically | Reliability and realism |
@@ -515,6 +515,8 @@ When a test is about several responses, it meets the rule only if all of them do
 | **Tests as pytest counts them** | 50 of 67 (15 partly, 2 don't) | Not measured yet |
 | **Example** | TC-406 checks only 401 and 200 | Not improved yet |
 | **Deliberate bugs caught** | Not run yet | Not run yet |
+
+The "after" is measured against the same 35 original functions, each counted by its scenario and what it checks, even if tests are later combined (CODE-02). New tests are reported separately.
 
 Use the **function** count as the headline. TC-221 (20 cases) and TC-206 (8 cases) supply 28 of the 50 cases that meet the rule.
 
@@ -1038,3 +1040,50 @@ Scored by AI from reading the code and tests at `baseline`, except where a run i
 | Nothing is shared more widely than is safe | The test server is shared by the whole run, which is safe because every test makes its own users | `isolated_server` is shared by a whole file, so a second rate-limit test there would start with attempts already used | Partly meets | Give each rate-limit test its own server, before automating TC-218 and TC-219 |
 | Tests run against the server they expect | `ServerProcess` refuses to start if its port is already in use | `test_server` uses whatever already answers on port 3100, even an old version or one with rate limits on | Partly meets | Reuse a server only when `--base-url` is given (agreed; `CLAUDE.md` is to be updated with it) |
 | The surroundings are controlled | TC-006 fixes the clock, and every browser uses New York time | The test server inherits every setting from the terminal, such as `FAR_NOTES_APP_ORIGINS` | Partly meets | Remove `FAR_NOTES_` settings before starting the test server |
+
+### CODE-02: Parametrization
+
+Parametrization is pytest's way of running one test several times with different inputs. Each input is called a case, and each case is reported as its own pass or fail.
+
+**Rule:** When the same check is made on different inputs, write one test with a list of cases. Each case tests something different, has a clear name, and passes or fails on its own.
+
+A good parametrized test:
+
+- replaces copied tests and loops over independent inputs
+- names each case so that a failure can be understood without opening the code
+- puts the expected result in the case, with no branching in the test
+- keeps each case's scenario ID, so traceability isn't lost
+
+**When not to use it:** when the steps depend on each other or on order, or when the checks differ. Two simple tests are better than one that needs `if`.
+
+**Category:** clarity.
+
+**Applies to:** each property of the whole Python suite. Results are scored as in CODE-01.
+
+**Source:** pytest documentation (parametrizing tests).
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten and followed unevenly | Written, with the checks above |
+| **Properties that meet it** | **1 of 6** | Not measured yet |
+| … partly meet / don't meet | 5 / 0 | Not measured yet |
+| **Faults handled** | Not run yet | Not run yet |
+
+**Fault, chosen before any test is improved:** two of TC-201's three endpoints give the wrong error message. The baseline is expected to report one failure, hiding the second. The improved suite should report both.
+
+#### Baseline result for each property
+
+Scored by AI from pytest's list of tests and from reading the code at `baseline`.
+
+| What must be true | Example that passes | Example that falls short | Result | Plan |
+|---|---|---|---|---|
+| Steps that depend on each other stay together in one test | TC-217 uses a loop for its 8 failed sign-ins, because each attempt counts toward the limit | None | Meets | None needed |
+| The same check on different inputs is one test | TC-200 is one test that tries four tracker addresses | TC-003, 125 and 427 are separate tests of signing in with a different form of the username or email; TC-215 and 301 both test an unknown user's refusal | Partly meets | Combine TC-003, 125 and 427, and TC-301 with the unknown-user half of TC-215 |
+| Each case passes or fails on its own | TC-202 reports `/login` and `/create-account` separately | TC-201 makes three requests, then checks them in a loop that stops at the first problem. TC-521 does the same with four pages, and TC-125 tries two sign-ins in one test | Partly meets | Make each of these a list of cases |
+| Each case has a clear name | TC-232's cases are named `malformed` and `unknown`, and TC-206's by endpoint | TC-519's cases are named `chromium-Enter-91.998 — Renamed` and `chromium-Escape-91.999 — Original` | Partly meets | Name them `Enter saves` and `Escape cancels` |
+| Each case tests something different | TC-229 tries the iOS origin and the Android origin | TC-221 sends `/backend/router.php` three times, under three names | Partly meets | Send TC-221's two `..` paths unchanged (SEC-04) |
+| The expected result is part of the case, and is a real check | TC-519 lists the heading expected after each key | TC-206's cases are functions that return their own check, and two of those checks always pass | Partly meets | Replace the two checks that always pass (API-03), and state what each case should leave unchanged |
+
+**Judgment call (agreed):** TC-129 and TC-208 stay as two tests. They overlap, but they check different scenarios: how long the cookie lasts, and whether scripts can read it.
