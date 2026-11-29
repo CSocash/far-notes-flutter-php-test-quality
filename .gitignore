@@ -1,0 +1,20 @@
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
+
+test-results/
+.test-data/
+.venv/
+__pycache__/
+.pytest_cache/
+data/backups/
+allure-results/
+allure-report/
+junit/
+
+# macOS Finder folder settings
+.DS_Store
+# Output from the Playwright MCP browser (console logs, page snapshots)
+.playwright-mcp/
+# Ruff linter cache
+.ruff_cache/
