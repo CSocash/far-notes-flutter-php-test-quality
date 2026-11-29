@@ -12,7 +12,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, and SEC-01 to SEC-04) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, and CODE-01) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -57,7 +57,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 
 | Rule | Name | What it's about | Category |
 |---|---|---|---|
-| CODE-01 | Fixtures | Each test gets its own clean setup and cleans up after itself | Reliability and realism |
+| **CODE-01** | Fixtures | Each test gets its own clean setup and cleans up after itself | Reliability and realism |
 | CODE-02 | Parametrization | The same check on many inputs is one test with a list of inputs | Clarity |
 | CODE-03 | Markers | Labels such as `smoke` and `mobile` are registered and accurate | Clarity |
 | CODE-04 | No duplication | Values and helpers are defined once | Clarity |
@@ -981,3 +981,60 @@ Scored by AI from reading the code and tests at `baseline`.
 | The Flutter app shows HTML in headings and notes as text | The app's tracker screen | None | Everything | Doesn't meet | Record as untested, because it has no scenario |
 
 **Confirmed on 2026-11-29, on a throwaway server:** Playwright turns `/../backend/router.php` and `/%2e%2e/backend/router.php` into `/backend/router.php` before sending them, so 4 of TC-221's 20 runs repeat its first path. Six paths containing `..` or other tricks, sent unchanged, were all refused with 404. The app is safe here, but the test doesn't prove it.
+
+### CODE-01: Fixtures
+
+A fixture is pytest's way of preparing something a test needs, such as a new user, and tidying it up afterward. This rule judges how the tests are built, not what they check.
+
+**Rule:** Every test starts from a known, clean state that it doesn't share, and leaves nothing behind, even when it fails.
+
+A good fixture:
+
+- gives each test its own data, so tests pass alone and in any order
+- tidies up in the fixture, so it happens even if the test or the setup fails
+- is shared no more widely than is safe
+- fails with a clear message if setup goes wrong, so it isn't mistaken for a bug in the app
+- controls what's around the test: server, clock, time zone and settings
+
+**Category:** reliability and realism.
+
+**Applies to:** each property of the whole Python suite.
+
+| Result | When |
+|---|---|
+| Meets | True everywhere |
+| Partly meets | True in most places |
+| Doesn't meet | Not true in general |
+
+**Source:** pytest documentation (fixtures), and Playwright documentation (test isolation).
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Unwritten, and mostly followed | Written, with the checks above |
+| **Properties that meet it** | **5 of 9** | Not measured yet |
+| … partly meet / don't meet | 4 / 0 | Not measured yet |
+| **Faults handled** | Not run yet | Not run yet |
+
+**Faults, chosen before any test is improved.** A deliberate bug in the app can't show that a fixture is better, so these are faults in the surroundings:
+
+1. A server with rate limits on is already running on port 3100. The baseline is expected to use it without saying so and fail with confusing 429 errors. The improved suite should stop at once and name the port.
+2. `FAR_NOTES_APP_ORIGINS` is set to something else in the terminal. The baseline is expected to fail app-origin tests that have nothing wrong with them. The improved suite should pass.
+3. A second rate-limit test is added to the same file. In the baseline, one test is expected to affect the other. In the improved suite, both should pass.
+
+#### Baseline result for each property
+
+Scored by AI from reading the code and tests at `baseline`, except where a run is named.
+
+| What must be true | Example that passes | Example that falls short | Result | Plan |
+|---|---|---|---|---|
+| Each test has its own user and data | `fresh_user` creates a new account for each test | None | Meets | None needed |
+| Each test has its own client, with its own cookies | `request_context` makes a new client for each test | None | Meets | None needed |
+| Tests never touch the real study data | `pytest_sessionstart` refuses port 3000, and `ScratchDatabase` refuses any database outside `.test-data` | None | Meets | None needed |
+| Tests pass alone and in a different order | All 91 passed with the files in reverse order, and all 58 test functions passed one at a time (2026-11-29, without the device tests) | None | Meets | None needed |
+| A failure during setup says so clearly | `register_user` reports the username, status and response | None | Meets | None needed |
+| Tidying up is done by the fixture and always happens | `other_user` closes its client after the test, whether it passes or fails | TC-126, 209 and 210 create and close clients inside the test, and `app_token` leaves its client open if signing in fails | Partly meets | Move all four into fixtures that close them |
+| Nothing is shared more widely than is safe | The test server is shared by the whole run, which is safe because every test makes its own users | `isolated_server` is shared by a whole file, so a second rate-limit test there would start with attempts already used | Partly meets | Give each rate-limit test its own server, before automating TC-218 and TC-219 |
+| Tests run against the server they expect | `ServerProcess` refuses to start if its port is already in use | `test_server` uses whatever already answers on port 3100, even an old version or one with rate limits on | Partly meets | Reuse a server only when `--base-url` is given (agreed; `CLAUDE.md` is to be updated with it) |
+| The surroundings are controlled | TC-006 fixes the clock, and every browser uses New York time | The test server inherits every setting from the terminal, such as `FAR_NOTES_APP_ORIGINS` | Partly meets | Remove `FAR_NOTES_` settings before starting the test server |
