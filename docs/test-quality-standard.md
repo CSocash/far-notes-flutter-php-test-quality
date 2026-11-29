@@ -12,7 +12,7 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 
 ## All rules
 
-Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, and CODE-01 to CODE-04) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
+Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, and CODE-01 to CODE-05) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
 
 **Categories** are how scores are reported: response agreement, outcome, fault detection, input coverage, scenario match, reliability and realism, clarity. Fault detection is mainly measured by the deliberate bugs rather than by rules. Rules marked *whole suite* don't score single tests.
 
@@ -61,7 +61,7 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 | **CODE-02** | Parametrization | The same check on many inputs is one test with a list of inputs | Clarity |
 | **CODE-03** | Markers | Labels such as `smoke` and `mobile` are registered and accurate | Clarity |
 | **CODE-04** | No duplication | Values and helpers are defined once | Clarity |
-| CODE-05 | Linting | A tool catches code mistakes automatically | Reliability and realism |
+| **CODE-05** | Linting | A tool catches code mistakes automatically | Reliability and realism |
 
 ### UI testing (pass 2)
 
@@ -1190,7 +1190,64 @@ Scored by AI after scanning the test files with a script and judging which repea
 | Values that must match come from one place | `preflight()` supplies the made-up section used by the component tests | TC-211 and TC-212 each type the harmful text twice, in the API test and in the browser test. If one changed, the two halves would no longer prove the same thing | Partly meets | Put both texts in one file in `tests/support` |
 | Steps shared by the iOS and Android apps are defined once | Both apps have the same method names, so the tests read the same way | `pause`, `tap`, `wait_for_tracker` and others are written in both `IosApp` and `AndroidApp` | Partly meets | Decide with the Mobile rules, because some differences are real |
 
-**Judgment calls:**
+**Judgment calls (agreed):**
 
 - Some repetition stays. "91.103(a)" appears 25 times and `/api/regulations?part=91` 20 times. They're short, clear and make each test readable.
 - A stub's error message may come from the same place as the test's expected message. The API tests check that message against the real server, so sharing it keeps the stub from drifting away from what the server really sends (UI-04).
+
+### CODE-05: Linting
+
+Linting is a tool reading the code for mistakes without running it. This project uses Ruff.
+
+**Rule:** A tool checks every change to the test code automatically, and its rules catch the mistakes that make a test pass without checking anything.
+
+Good linting:
+
+- runs automatically on every change, and stops it if there's a problem
+- is chosen for real mistakes before style
+- has a pinned version, so results don't change by themselves
+- has no unexplained exceptions
+
+**Category:** reliability and realism.
+
+**Applies to:** each property of the test code. Results are scored as in CODE-01.
+
+**Source:** Ruff documentation.
+
+#### Before and after
+
+| | Before | After |
+|---|---|---|
+| **The rule** | Ruff's rules chosen in `ruff.toml`; no rule about what they must catch | Written, with the checks above |
+| **Properties that meet it** | **3 of 7** | Not measured yet |
+| … partly meet / don't meet | 2 / 2 | Not measured yet |
+| **Planted mistakes caught** | **2 of 6** | Not measured yet (target 5 of 6) |
+
+**Planted mistakes, run in a throwaway file on 2026-11-29:**
+
+| Planted mistake | Why it's harmful | Current rules | With `B` and `PT` added |
+|---|---|---|---|
+| Two tests with the same name | The first never runs | Caught | Caught |
+| `assert (res.status == 200, "should work")` | The brackets make it always pass | Caught | Caught |
+| `res.status == 200` without `assert` | Checks nothing | Missed | Caught |
+| `pytest.raises(Exception)` | Passes on any error, including the wrong one | Missed | Caught |
+| A loop that builds checks, all of which use the last value | Only the last input is really checked | Missed | Caught |
+| `assert True` | Always passes | Missed | Missed |
+
+No added rule caught the always-passing check, so linting can't replace reading the tests. TC-206's `lambda: True` is the real example.
+
+#### Baseline result for each property
+
+Scored by AI from running Ruff and `flutter analyze`, and reading the settings at `baseline`.
+
+| What must be true | Example that passes | Example that falls short | Result | Plan |
+|---|---|---|---|---|
+| All the test code follows the chosen rules, with no exceptions | Ruff reports no problems, and no line switches a rule off | None | Meets | None needed |
+| The linter's version is pinned | `requirements-dev.txt` names Ruff 0.17.6 | None | Meets | None needed |
+| The Dart tests are checked too | `flutter analyze` found no issues | None | Meets | None needed |
+| The linter runs automatically on every change | A hook runs Ruff when Claude edits a Python file with its editing tools | Edits made any other way aren't checked until the pipeline runs, and the pipeline isn't set up for this repo | Partly meets | Set up the pipeline (PROC-01) |
+| The rules catch mistakes that make a test check nothing | Ruff catches two tests with the same name, where the first would never run | Ruff doesn't catch `res.status == 200` with `assert` left off, which checks nothing | Partly meets | Add Ruff's `B` (likely bugs) and `PT` (pytest) rules, and fix the 4 places they report |
+| Every file is formatted the same way | 11 of the 35 Python files already match Ruff's format | The other 24 would be reformatted | Doesn't meet | Record, because reformatting 24 files would bury the real improvements in the history |
+| Types are checked | None | No type checker is set up | Doesn't meet | Record, because it's new tooling that wouldn't make a test check more |
+
+**Judgment call (agreed):** Ruff's `S` (security) rules are left off. They report 200 problems, but 180 of them are "uses `assert`", which every pytest test does.
