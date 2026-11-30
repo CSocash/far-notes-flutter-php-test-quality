@@ -6,7 +6,8 @@ import secrets
 
 import pytest
 
-from tests.support.regulations import find_subsection, get_sections
+from tests.support.regulations import find_subsection, get_sections, with_item_changed
+from tests.support.shapes import check_sections, check_study_item, json_of
 from tests.support.users import sign_in
 
 IOS_ORIGIN = "capacitor://localhost"
@@ -15,6 +16,8 @@ EVIL_ORIGIN = "http://evil.example"
 APP_CLIENT = {"X-Far-Notes-Client": "app"}
 SIGN_IN_REQUIRED = {"error": "Sign in required."}
 ORIGIN_REJECTED = {"error": "Request origin is not allowed."}
+STARTING_VALUES = {"covered": True, "date": "2026-01-02", "notes": "before"}
+NEW_VALUES = {"covered": False, "date": "2026-03-04", "notes": "from the app"}
 
 
 def app_headers(token, origin=IOS_ORIGIN):
@@ -44,10 +47,10 @@ def app_token(playwright, base_url, fresh_user):
     return token
 
 
-def _subsection(context, headers, reference):
-    res = context.get("/api/regulations?part=91", headers=headers)
-    assert res.status == 200, res.text()
-    return find_subsection(res.json(), reference)
+def _sections(context, headers):
+    sections = json_of(context.get("/api/regulations?part=91", headers=headers))
+    check_sections(sections)
+    return sections
 
 
 @pytest.mark.mobile("ios")
@@ -119,19 +122,30 @@ def test_tc_229_cors_is_not_granted_to_other_origins(bare_context):
 
 
 @pytest.mark.mobile("ios")
-def test_tc_230_the_app_can_write_with_a_bearer_token_but_other_origins_cannot(bare_context, app_token):
-    item = _subsection(bare_context, app_headers(app_token), "91.103(a)")
+@pytest.mark.parametrize("field", ["covered", "date", "notes"])
+def test_tc_230_the_app_can_write_with_a_bearer_token_but_other_origins_cannot(bare_context, app_token, other_user, field):
+    app = app_headers(app_token)
+    item = find_subsection(_sections(bare_context, app), "91.103(a)")
     url = f"/api/subsections/{item['id']}?part=91"
+    # Every field starts with a value, so that a save that erases one is noticed.
+    assert bare_context.patch(url, headers=app, data=STARTING_VALUES).status == 200
+    before = _sections(bare_context, app)
+    start = find_subsection(before, "91.103(a)")
+    other_users = get_sections(other_user["api"], "91")
+    assert start == {**item, **STARTING_VALUES}   # control
 
-    saved = bare_context.patch(url, headers=app_headers(app_token), data={"notes": "from the app"})
-    assert saved.status == 200
-    assert saved.json()["notes"] == "from the app"
+    saved = json_of(bare_context.patch(url, headers=app, data={field: NEW_VALUES[field]}))
+    check_study_item(saved)
+    assert saved == {**start, field: NEW_VALUES[field]}
+    after_save = _sections(bare_context, app)
+    assert after_save == with_item_changed(before, item["id"], **{field: NEW_VALUES[field]})
+    assert get_sections(other_user["api"], "91") == other_users, "the save changed another user's list"
 
-    rejected = bare_context.patch(url, headers=app_headers(app_token, EVIL_ORIGIN), data={"notes": "evil"})
+    evil = {"covered": not saved["covered"], "date": "2026-12-25", "notes": "evil"}   # changes every field
+    rejected = bare_context.patch(url, headers=app_headers(app_token, EVIL_ORIGIN), data=evil)
     assert rejected.status == 403
     assert rejected.json() == ORIGIN_REJECTED
-
-    assert _subsection(bare_context, app_headers(app_token), "91.103(a)")["notes"] == "from the app"
+    assert _sections(bare_context, app) == after_save, "the refused request changed something"
 
 
 @pytest.mark.mobile("ios")

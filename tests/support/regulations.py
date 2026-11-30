@@ -1,5 +1,6 @@
 """API helpers for finding and changing sections and subsections (test setup and verification)."""
 
+import copy
 import re
 
 REFERENCE_PATTERN = re.compile(r"^(\d+\.\d+)(?:\(([a-z0-9]+)\))?$")
@@ -32,6 +33,14 @@ def find_subsection(sections, reference):
 
 def all_subsections(sections):
     return [subsection for section in sections for subsection in section["subsections"]]
+
+
+def with_item_changed(sections, subsection_id, **changes):
+    """A copy of the sections in which only this study item is different."""
+    expected = copy.deepcopy(sections)
+    item = next(s for s in all_subsections(expected) if s["id"] == subsection_id)
+    item.update(changes)
+    return expected
 
 
 def patch_subsection(request_context, part, subsection_id, **fields):

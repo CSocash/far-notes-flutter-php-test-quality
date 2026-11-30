@@ -1,0 +1,123 @@
+[
+  {
+    "bug": "none",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.67s"
+  },
+  {
+    "bug": "API-02-1",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.42s"
+  },
+  {
+    "bug": "API-03-3",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.16s"
+  },
+  {
+    "bug": "New 1: saving the covered mark erases the note",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.47s"
+  },
+  {
+    "bug": "New 2: saving the date clears the covered mark",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.66s"
+  },
+  {
+    "bug": "New 3: saving an item in Part 61 changes a date in Part 91",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.56s"
+  },
+  {
+    "bug": "New 4: a save from another website is refused, but still changes the date",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.46s"
+  },
+  {
+    "bug": "New 5: each study item in the list includes user_id",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.43s"
+  },
+  {
+    "bug": "New 6: an empty date is sent as null",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.44s"
+  },
+  {
+    "bug": "New 7: the response to a save leaves out the title",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.57s"
+  },
+  {
+    "bug": "New 8: the list is labelled as HTML",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.49s"
+  },
+  {
+    "bug": "Control 1: covering an item in Part 61 also covers one in Part 91",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_regulations.py::test_tc_118_progress_is_tracked_separately_for_each_part"
+    ],
+    "summary": "1 failed, 103 passed, 2 deselected, 3 xfailed, 1 warning in 12.75s"
+  },
+  {
+    "bug": "Control 2: covered is sent as 1 or 0",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_201_signed_out_api_calls_are_rejected",
+      "tests/api/test_access_control.py::test_tc_203_another_users_subsection_cant_be_changed",
+      "tests/api/test_origin.py::test_tc_206_cross_origin_writes_are_blocked",
+      "tests/api/test_regulations.py::test_tc_118_progress_is_tracked_separately_for_each_part",
+      "tests/api/test_regulations.py::test_tc_131_every_account_gets_its_own_copy_of_the_starter_lists"
+    ],
+    "summary": "5 failed, 99 passed, 2 deselected, 3 xfailed, 1 warning in 12.44s"
+  }
+]

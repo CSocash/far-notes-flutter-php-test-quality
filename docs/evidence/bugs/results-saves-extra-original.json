@@ -1,0 +1,99 @@
+[
+  {
+    "bug": "none",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.62s"
+  },
+  {
+    "bug": "Extra 1: saving the covered mark also sets the date",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.33s"
+  },
+  {
+    "bug": "Extra 2: covering an item in Part 61 renames another Part 61 section",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.21s"
+  },
+  {
+    "bug": "Extra 3: a save from another website is refused, but covers a different item",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.72s"
+  },
+  {
+    "bug": "Extra 4: the response to saving a date shows the old date",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.39s"
+  },
+  {
+    "bug": "Extra 5: isLocked is sent as 1 or 0",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_204_another_users_section_heading_cant_be_changed",
+      "tests/api/test_access_control.py::test_tc_222_extra_fields_cant_unlock_or_move_a_section"
+    ],
+    "summary": "3 failed, 101 passed, 2 deselected, 3 xfailed, 1 warning in 12.09s"
+  },
+  {
+    "bug": "Extra 6: saving a date also changes every other user's item with the same letter",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.20s"
+  },
+  {
+    "bug": "Extra 7: the last section of every list is left out",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_204_another_users_section_heading_cant_be_changed",
+      "tests/api/test_access_control.py::test_tc_222_extra_fields_cant_unlock_or_move_a_section",
+      "tests/api/test_mobile_clients.py::test_tc_020_the_app_signs_in_with_a_bearer_token",
+      "tests/api/test_origin.py::test_tc_206_cross_origin_writes_are_blocked",
+      "tests/api/test_robustness.py::test_tc_211_heading_html_is_stored_verbatim",
+      "tests/e2e/test_sections.py::test_tc_010_add_a_custom_section_and_save_its_heading",
+      "tests/e2e/test_study_items.py::test_tc_006_marking_a_subsection_covered_persists"
+    ],
+    "summary": "7 failed, 97 passed, 2 deselected, 3 xfailed, 1 warning in 22.57s"
+  },
+  {
+    "bug": "Extra 8: the response to a save is labelled as HTML",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.29s"
+  },
+  {
+    "bug": "Extra 9: unchecking covered isn't saved",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "104 passed, 2 deselected, 3 xfailed, 1 warning in 12.22s"
+  }
+]

@@ -643,8 +643,9 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 3. Switch back to Part 61.
 
 **Expected Results**:
-- Part 91 shows Covered = 0.
-- Part 61 shows Covered = 1, and 61.3(a) is still covered.
+- Part 91 shows Covered = 0, and nothing else in Part 91 changes.
+- Part 61 shows Covered = 1, and 61.3(a) is still covered. Nothing else in Part 61 changes.
+- Both lists are JSON, and every section and study item has exactly the documented fields, with the documented types (api-reference.md › Types).
 
 **Business Rule**: user-flows.md › Flow #3; SKILL.md › Vocabulary: Part
 **Suggested Layer**: E2E
@@ -1275,14 +1276,15 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 ### TC-230: The app can write with a bearer token; other origins still can't
 **Category**: Security
 **Priority**: P1
-**Preconditions**: A fresh user, signed in as the app (bearer token).
+**Preconditions**: A fresh user, signed in as the app (bearer token). 91.103(a) is covered and has a date and a note.
 **Steps**:
-1. `PATCH` 91.103(a) with `{ "notes": "from the app" }`, `Origin: capacitor://localhost` and the bearer token.
-2. `PATCH` it with `{ "notes": "evil" }`, `Origin: http://evil.example` and the same bearer token.
+1. `PATCH` 91.103(a) with one field, `Origin: capacitor://localhost` and the bearer token. Do this separately for each of `{ "covered": false }`, `{ "date": "2026-03-04" }` and `{ "notes": "from the app" }`.
+2. After each save, `PATCH` it with different values for all three fields, `Origin: http://evil.example` and the same bearer token.
 
 **Expected Results**:
-- Step 1 returns 200 with `notes: "from the app"`.
-- Step 2 returns 403 `{ error: "Request origin is not allowed." }`, and the notes stay "from the app".
+- Step 1 returns 200 and the complete study item as JSON, with exactly the documented fields and types (api-reference.md › Types). The saved field has its new value.
+- The item's other two fields stay the same, and so does everything else in the list. Another user's list doesn't change.
+- Step 2 returns 403 `{ error: "Request origin is not allowed." }`, and nothing in the list changes.
 
 **Business Rule**: business-rules.md › Mobile app clients; Security › origin check
 **Suggested Layer**: API
