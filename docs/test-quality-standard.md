@@ -122,7 +122,7 @@ Each bug was chosen, with the expected result, before any test was improved. It 
 - **Result:** of the first 22 bugs, the baseline missed 19 and caught 3. The expectation was right for 21 of them: 19 misses and 2 controls caught. It was wrong for TD-03-1, which was expected to be missed. TD-03-2, a narrower bug added because of that, was also missed, making 20 missed and 3 caught out of 23.
 - **This isn't a general detection rate.** Most bugs were chosen at weak spots already found by reading, so the share caught says how well the weak spots were predicted, not how good the suite is.
 - **"Missed"** in the tables below means that all 91 tests passed with the bug in place.
-- **After:** results in the "After" columns marked "so far" are from 29 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught), then TC-213 and TC-427 (still 9 of 23). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
+- **After:** results in the "After" columns marked "so far" are from 29 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught), then TC-213 and TC-427 (still 9 of 23), then TC-204 and TC-221 (11 of 23). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
 - **Files:** `docs/evidence/bugs/` holds each bug as a patch, the results, and `run_bugs.py`, which repeats the runs. The CODE faults were run by hand, so they have no patches.
 
 ### TD-01: Partitions
@@ -320,8 +320,8 @@ A good decision table:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Decisions that meet it** | **2 of 7** | Not measured yet |
-| … partly meet / don't meet | 4 / 1 | Not measured yet |
+| **Decisions that meet it** | **2 of 7** | **3 of 7** so far |
+| … partly meet / don't meet | 4 / 1 | 3 / 1 so far |
 | **Deliberate bugs caught** | 1 of 2 | 2 of 2 so far |
 
 Decisions are the headline. A count of combinations (37 of 55) would be inflated by the 16 that TC-221 tests.
@@ -965,9 +965,9 @@ A good access control test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Protections that meet it** | **7 of 15** | **8 of 15** so far |
-| … partly meet / don't meet | 3 / 5 | 2 / 5 so far |
-| **Deliberate bugs caught** | 1 of 3 | 1 of 3 so far |
+| **Protections that meet it** | **6 of 15** (corrected from 7, below) | **9 of 15** so far |
+| … partly meet / don't meet | 4 / 5 | 2 / 4 so far |
+| **Deliberate bugs caught** | 1 of 3 | 2 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -988,7 +988,7 @@ Scored by AI from reading the code and tests at `baseline`. All seven protection
 | A person can't change another user's study item | `PATCH /api/subsections/:id?part=` | TC-203: the request is refused, and the item is unchanged for its owner | Nothing is missing | Meets | None needed |
 | A person can't rename a section that another user added | `PATCH /api/regulations/:id?part=` | TC-204: the request is refused, and the heading is unchanged for its owner | Nothing is missing | Meets | None needed |
 | A person can't rename a locked section, even in their own list | `PATCH /api/regulations/:id?part=` | TC-103: the request is refused, and the heading is unchanged | Nothing is missing | Meets | None needed |
-| The server's own files are never sent to a visitor | `GET` any address that isn't on the allowed list | TC-221 | Nothing is missing | Meets | None needed |
+| The server's own files are never sent to a visitor | `GET` any address that isn't on the allowed list | TC-221 | That a database file can't be downloaded: `data/part91.sqlite` is missing from a fresh copy, so its 404 proves nothing | Partly meets | Improve TC-221 to try a database that exists |
 | Other websites can't read a person's data | `OPTIONS /api/regulations?part=` and `GET /api/auth/me` | TC-229 | Nothing is missing | Meets | None needed |
 | Signed-out requests for data are refused | `GET /api/regulations?part=`, `POST /api/regulations?part=`, `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=` | TC-201 tries three of the four | Renaming a section while signed out | Partly meets | Improve TC-201 to try renaming a section |
 | Extra fields in a request can't unlock a section, move it to another part or change its owner | `POST /api/regulations?part=` and `PATCH /api/regulations/:id?part=` | TC-222 tries extra fields when renaming a section | Extra fields when adding a section | Partly meets | Improve TC-222 to try adding a section |
@@ -1027,9 +1027,9 @@ A good injection test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Places that meet it** | **2 of 10** (corrected from 3, below) | **3 of 10** so far |
-| … partly meet / don't meet | 2 / 6 | 1 / 6 so far |
-| **Deliberate bugs caught** | 1 of 3 | 1 of 3 so far |
+| **Places that meet it** | **2 of 10** (corrected from 3, below) | **4 of 10** so far |
+| … partly meet / don't meet | 2 / 6 | 1 / 5 so far |
+| **Deliberate bugs caught** | 1 of 3 | 2 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -1143,8 +1143,8 @@ A good parametrized test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Properties that meet it** | **1 of 6** | Not measured yet |
-| … partly meet / don't meet | 5 / 0 | Not measured yet |
+| **Properties that meet it** | **1 of 6** | **2 of 6** so far |
+| … partly meet / don't meet | 5 / 0 | 4 / 0 so far |
 | **Faults handled** | 0 of 1 | Not run yet |
 
 **Fault, chosen before any test is improved:**
@@ -1335,3 +1335,5 @@ Scored by AI from running Ruff and `flutter analyze`, and reading the settings a
 **Judgment call (agreed):** Ruff's `S` (security) rules are left off. They report 200 problems, but 180 of them are "uses `assert`", which every pytest test does.
 
 **Correction (29 November 2026):** the row for a database command typed as a username was first scored "Meets", from reading TC-213. When a SQL injection bug was put into a copy of the app, TC-213 and all 91 non-device baseline tests passed, so it's now "Partly meets". The app itself isn't vulnerable here. This baseline is 2 of 10, not 3.
+
+**Correction (29 November 2026):** the row for the server's own files was first scored "Meets", from reading TC-221. When a bug that let anyone download any `.sqlite` file was put into a copy of the app, the original TC-221 passed, so it's now "Partly meets". The app itself doesn't have this bug. This baseline is 6 of 15, not 7.
