@@ -1,0 +1,12 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..acb465e 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -334,6 +334,7 @@ function regulation_json(PDO $db, array $regulation): array
+     $subsections = rows($db, 'SELECT id, code, title, covered, date, notes FROM regulation_subsections WHERE regulation_id = ? ORDER BY id', [$regulation['id']]);
+     return [
+         'id' => $regulation['id'],
++        'user_id' => row($db, 'SELECT user_id FROM regulations WHERE id = ?', [$regulation['id']])['user_id'],
+         'regulation' => $regulation['regulation'],
+         'isLocked' => (bool) $regulation['is_locked'],
+         'subsections' => array_map('subsection_json', $subsections),

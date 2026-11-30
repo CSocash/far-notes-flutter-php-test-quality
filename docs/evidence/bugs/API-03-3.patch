@@ -1,0 +1,15 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..a917662 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -417,6 +417,10 @@ function handle_api_request(PDO $db, array $user, string $path, string $method):
+             if (!is_string($body['notes'])) throw new HttpError(400, 'Notes must be text.');
+             $updates[] = 'notes = ?';
+             $values[] = $body['notes'];
++            if (!array_key_exists('date', $body)) {
++                $updates[] = 'date = ?';
++                $values[] = '';
++            }
+         }
+         if (!$updates) throw new HttpError(400, 'Provide at least one field to update.');
+         $updates[] = 'updated_at = CURRENT_TIMESTAMP';

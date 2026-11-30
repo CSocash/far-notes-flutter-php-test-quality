@@ -1,0 +1,13 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..3a3eb2e 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -142,7 +142,7 @@ function log_line(string $message): void
+  */
+ function session_token(): ?string
+ {
+-    if (preg_match('/^Bearer ([a-f0-9]{64})$/D', header_value('Authorization'), $m)) return $m[1];
++    if (preg_match('/^Bearer ([a-f0-9]{64})$/D', header_value('Authorization'), $m) && header_value('Origin') !== '') return $m[1];
+     if (is_app_origin(header_value('Origin'))) return null;
+     $cookie = $_COOKIE['study_session'] ?? null;
+     return is_string($cookie) ? $cookie : null;

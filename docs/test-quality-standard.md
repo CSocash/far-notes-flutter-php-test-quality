@@ -113,6 +113,17 @@ GEN-01 is the principle behind many rules, such as API-03 and SEC-01 to SEC-03. 
 
 **For all test design rules:** test variations at the lowest layer that can prove them. The API layer checks that the rule is connected: a valid case, a representative invalid case, the exact error, and nothing saved.
 
+### Deliberate bugs
+
+Each bug was chosen, with the expected result, before any test was improved. It was then put into a separate copy of the project at the Git tag `baseline`, and all the tests except the two device tests were run. All of this was done on 2026-11-29.
+
+- **Control:** the unchanged copy passed all 91 tests.
+- **Proof that each bug is real:** a separate check found the bug when it was added, and not before.
+- **Result:** of the first 22 bugs, the baseline missed 19 and caught 3. The expectation was right for 21 of them: 19 misses and 2 controls caught. It was wrong for TD-03-1, which was expected to be missed. TD-03-2, a narrower bug added because of that, was also missed, making 20 missed and 3 caught out of 23.
+- **This isn't a general detection rate.** Most bugs were chosen at weak spots already found by reading, so the share caught says how well the weak spots were predicted, not how good the suite is.
+- **"Missed"** in the tables below means that all 91 tests passed with the bug in place.
+- **Files:** `docs/evidence/bugs/` holds each bug as a patch, the results, and `run_bugs.py`, which repeats the runs. The CODE faults were run by hand, so they have no patches.
+
 ### TD-01: Partitions
 
 **Rule:** For each input, list the groups of values the app should treat alike, and test at least one value from every group, valid and invalid. One value per group is enough unless another rule, such as TD-02, needs more.
@@ -147,7 +158,13 @@ Choose a value that would give a **different result** if the app treated its gro
 | **Inputs that meet it** | **2 of 13** | Not measured yet |
 | … partly meet / don't meet | 2 / 9 | Not measured yet |
 | **Groups tested** | 22 of 49 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+
+**Deliberate bugs, chosen before any test is improved:**
+
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| TD-01-1 | Today's date comes from UTC instead of the user's time zone | TC-006 and TC-431 | Missed | **Missed.** TC-006 sets the clock to noon in New York, when the date is the same in UTC |
 
 #### Baseline result for each input
 
@@ -241,7 +258,14 @@ For limits with no refusal, such as midnight, check the result on each side.
 | **Limits that meet it** | **1 of 16** | Not measured yet |
 | … partly meet / don't meet | 0 / 15 | Not measured yet |
 | **Sides tested** | 2 of 32 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 2 | Not run yet |
+
+**Deliberate bugs, chosen before any test is improved:**
+
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| TD-02-1 | A 14-character password is accepted | TC-307 | Missed | **Missed.** Every account is created with a password that meets the 15-character minimum |
+| TD-02-2 | A reset link never expires | TC-235 | Missed | **Missed.** The only working reset link in the tests, in TC-126, is still valid. No test uses an expired one |
 
 #### Baseline result for each limit
 
@@ -297,9 +321,16 @@ A good decision table:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Decisions that meet it** | **2 of 7** | Not measured yet |
 | … partly meet / don't meet | 4 / 1 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 1 of 2 | Not run yet |
 
 Decisions are the headline. A count of combinations (37 of 55) would be inflated by the 16 that TC-221 tests.
+
+**Deliberate bugs, chosen before any test is improved:**
+
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| TD-03-1 | A bearer token is refused when there's no `Origin` header. It's also refused from another website, which made the bug broader than intended | TC-207, with a bearer token added | Missed | **Caught by TC-230, so the expectation was wrong.** TC-230 expects 403 for a token sent from another website but got 401, because the bug affects those requests too. No test sends a token without an `Origin` header |
+| TD-03-2 | A bearer token is refused only when there's no `Origin` header, which is what the Flutter app sends. Added after TD-03-1 was caught | TC-207, with a bearer token added | Missed | **Missed.** Every test that sends a bearer token also sends an `Origin` header. The device tests, which weren't run, send one without |
 
 #### Baseline result for each decision
 
@@ -352,7 +383,13 @@ A good transition test:
 | **Things with states that meet it** | **1 of 7** | Not measured yet |
 | … partly meet / don't meet | 4 / 2 | Not measured yet |
 | **Moves tested** | 21 of 38 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+
+**Deliberate bugs, chosen before any test is improved:**
+
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| TD-04-1 | A reset link can be used more than once | TC-128 | Missed | **Missed.** TC-126 uses its reset link once and never tries it again |
 
 #### Baseline result for each thing with states
 
@@ -416,7 +453,13 @@ Scored by AI from reading the code and tests at `baseline`. The states and moves
 | **The rule** | Priorities written down; nothing about how strong a test must be | Written, with the checks above |
 | **P0 scenarios with a test** | 23 of 23 | Not measured yet |
 | **P0 API tests that meet API-01** | **16 of 21** | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+
+**Deliberate bugs, chosen before any test is improved:**
+
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| TD-05-1 | Asking for a new reset link doesn't cancel the old one | TC-127 | Missed | **Missed.** No test successfully asks for a reset link: TC-126 puts one straight into the database, and TC-206's request is refused |
 
 #### Baseline result
 
@@ -455,7 +498,13 @@ Scored by AI from reading the code and tests at `baseline`. The states and moves
 |---|---|---|
 | **The rule** | Test names carried scenario IDs; completeness wasn't a rule | Written, with the checks above |
 | **Automated scenarios with every expected result checked** | **53 of 57** | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+
+**Deliberate bugs, chosen before any test is improved:**
+
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| TD-06-1 | Signing in with an email address answers normally but creates no session | TC-003 and TC-125 | Missed | **Missed.** TC-003 and TC-125 check the 200 status and the username, but never use the session to open anything |
 
 #### Baseline result
 
@@ -514,11 +563,17 @@ When a test is about several responses, it meets the rule only if all of them do
 | … partly meet / don't meet | 13 / 2 | Not measured yet |
 | **Tests as pytest counts them** | 50 of 67 (15 partly, 2 don't) | Not measured yet |
 | **Example** | TC-406 checks only 401 and 200 | Not improved yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | Not run yet |
 
 The "after" is measured against the same 35 original functions, each counted by its scenario and what it checks, even if tests are later combined (CODE-02). New tests are reported separately.
 
 Use the **function** count as the headline. TC-221 (20 cases) and TC-206 (8 cases) supply 28 of the 50 cases that meet the rule.
+
+**Deliberate bugs, chosen before any test is improved:**
+
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| SEC-01-1 | A wrong password is refused, but still gets a working session cookie. Shared with SEC-01 | TC-215 | Missed | **Missed.** TC-215 and TC-406 try a wrong password for a real account, but don't check whether a cookie came back. TC-213 does check, but for an account that doesn't exist, so no cookie is created |
 
 #### Baseline result for each API test function
 
@@ -580,9 +635,13 @@ The content type is reported on its own row and isn't part of the count.
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Kinds of response that meet it** | **6 of 13** | Not measured yet |
 | … partly meet / don't meet | 4 / 3 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | Not run yet |
 
-**Deliberate bug, chosen before any test is improved:** add `user_id` to each section the server returns.
+**Deliberate bugs, chosen before any test is improved:**
+
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| API-02-1 | Every section the server returns includes `user_id` | TC-118 | Missed | **Missed.** The tests check the fields they need, but none checks that a section contains no other fields |
 
 #### Baseline result for each kind of response
 
@@ -639,13 +698,15 @@ A good side-effect check:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Writes that meet it** | **8 of 16** | Not measured yet |
 | … partly meet / don't meet | 5 / 3 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 3 | Not run yet |
 
 **Deliberate bugs, chosen before any test is improved:**
 
-1. Resetting a password says it worked but doesn't save the new password (TC-126).
-2. Asking for a reset link from another website is refused, but the user's existing link has already been replaced (TC-206).
-3. Saving a note also erases the item's date (TC-230).
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| API-03-1 | Resetting a password says it worked but doesn't save the new password | TC-126 | Missed | **Missed.** TC-126 checks the success message and that the user is signed out, but never signs in with the new password |
+| API-03-2 | A request for a reset link from another website is refused, but still replaces the user's existing link | TC-206 | Missed | **Missed.** TC-206 checks the 403 and its message, but its "nothing changed" check for `POST /api/auth/forgot-password` always passes |
+| API-03-3 | Saving a note also erases the item's date | TC-230 | Missed | **Missed.** The API tests that save a note use items that have no date, so there's nothing to erase |
 
 #### Baseline result for each write
 
@@ -696,10 +757,14 @@ Scored by AI from reading the code and tests at `baseline`.
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Errors that meet it** | **7 of 28** | Not measured yet |
 | … partly meet / don't meet | 1 / 20 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | Not run yet |
 | **Real bugs found** | None | 1 so far (below), while writing this rule |
 
-**Deliberate bug, chosen before any test is improved:** remove the date check, so an impossible date is saved (TC-432).
+**Deliberate bugs, chosen before any test is improved:**
+
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| API-04-1 | An impossible date is saved, because the date check is removed | TC-432 | Missed | **Missed.** No API test sends a date, so a bad date is never tried |
 
 **Real bug found:** signing in with an empty, missing or non-text password answers 200 as HTML, with PHP warnings that show server file paths, instead of 401 as JSON. No cookie is set. Confirmed on a throwaway server on 2026-11-29, with a wrong password as the control. Not fixed: it gets a test that fails until it is.
 
@@ -769,12 +834,14 @@ A good authentication test:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Protections that meet it** | **2 of 12** | Not measured yet |
 | … partly meet / don't meet | 4 / 6 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 2 | Not run yet |
 
 **Deliberate bugs, chosen before any test is improved:**
 
-1. A wrong password gets 401, but a working session cookie too (TC-215). Also used for API-01.
-2. Asking for a reset link answers differently for an unknown email (TC-130).
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| SEC-01-1 | A wrong password is refused, but still gets a working session cookie. Shared with API-01 | TC-215 | Missed | **Missed.** TC-215 and TC-406 try a wrong password for a real account, but don't check whether a cookie came back. TC-213 does check, but for an account that doesn't exist, so no cookie is created |
+| SEC-01-2 | Asking for a reset link answers differently for an unknown email | TC-130 | Missed | **Missed.** The only test of `POST /api/auth/forgot-password` is TC-206, which is refused for coming from another website before any email is looked up |
 
 API-03's first bug, the reset that doesn't change the password, covers the old-password row.
 
@@ -834,12 +901,14 @@ A good session test:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Protections that meet it** | **5 of 12** | Not measured yet |
 | … partly meet / don't meet | 1 / 6 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 0 of 2 | Not run yet |
 
 **Deliberate bugs, chosen before any test is improved:**
 
-1. An expired session still works, because the expiry check is removed (TC-225).
-2. Resetting one password signs out every user, because the `WHERE` is removed (TC-126).
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| SEC-02-1 | An expired session still works, because the expiry check is removed | TC-225 | Missed | **Missed.** TC-209 tests a signed-out session and TC-210 a forged one. No test uses an expired session |
+| SEC-02-2 | Resetting one password signs out every user, because the `WHERE` is removed | TC-126 | Missed | **Missed.** TC-126 checks that the user who reset their password is signed out, but not that a different user is still signed in |
 
 #### Baseline result for each protection
 
@@ -897,13 +966,15 @@ A good access control test:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Protections that meet it** | **7 of 15** | Not measured yet |
 | … partly meet / don't meet | 3 / 5 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 1 of 3 | Not run yet |
 
 **Deliberate bugs, chosen before any test is improved:**
 
-1. Another user's locked section answers 403, because the locked check runs before the ownership check (TC-204). The baseline is expected to miss it.
-2. A study item's title can be changed through the API (TC-223). The baseline is expected to miss it.
-3. Another user's study item can be changed, because the ownership check is removed (TC-203). The baseline is expected to **catch** it, which shows where the original tests were already strong.
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| SEC-03-1 | Another user's locked section answers 403 instead of 404, because the locked check runs before the ownership check | TC-204 | Missed | **Missed.** TC-204 tries another user's custom section, which is unlocked. No test tries another user's locked section |
+| SEC-03-2 | A study item's title can be changed through the API | TC-223 | Missed | **Missed.** TC-222 sends extra fields to `PATCH /api/regulations/:id`. No test sends a title to `PATCH /api/subsections/:id` |
+| SEC-03-3 | Another user's study item can be changed, because the ownership check is removed. This is a control, which shows where the original tests were already strong | TC-203 | Caught | **Caught by TC-203, as expected.** One user tries to change another's item, and the test failed when the change was no longer refused |
 
 #### Baseline result for each protection
 
@@ -957,13 +1028,15 @@ A good injection test:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Places that meet it** | **3 of 10** | Not measured yet |
 | … partly meet / don't meet | 1 / 6 | Not measured yet |
-| **Deliberate bugs caught** | Not run yet | Not run yet |
+| **Deliberate bugs caught** | 1 of 3 | Not run yet |
 
 **Deliberate bugs, chosen before any test is improved:**
 
-1. A path containing `..` sends the server's own file (TC-221). The baseline is expected to miss it.
-2. The pop-up message is inserted as HTML (TC-525). The baseline is expected to miss it.
-3. A heading is inserted into the page as HTML (TC-211). The baseline is expected to **catch** it.
+| Bug | What it does | Scenario that should catch it | Expected at baseline | Baseline result |
+|---|---|---|---|---|
+| SEC-04-1 | A path containing `..` sends the server's own file | TC-221 | Missed | **Missed.** TC-221 includes two `..` paths, but Playwright rewrites both to `/backend/router.php` before sending them, so the server never receives `..` |
+| SEC-04-2 | The pop-up message is inserted as HTML | TC-525 | Missed | **Missed.** TC-211 and TC-212 put HTML in a heading and a note. TC-525 shows a pop-up message, but with ordinary text |
+| SEC-04-3 | A heading is inserted into the page as HTML. This is a control | TC-211 | Caught | **Caught by TC-211, as expected.** It puts an image tag in a heading, and failed when the page no longer showed it as plain text |
 
 #### Baseline result for each place
 
@@ -1017,13 +1090,15 @@ A good fixture:
 | **The rule** | Unwritten, and mostly followed | Written, with the checks above |
 | **Properties that meet it** | **5 of 9** | Not measured yet |
 | … partly meet / don't meet | 4 / 0 | Not measured yet |
-| **Faults handled** | Not run yet | Not run yet |
+| **Faults handled** | 0 of 3 | Not run yet |
 
 **Faults, chosen before any test is improved.** A deliberate bug in the app can't show that a fixture is better, so these are faults in the surroundings:
 
-1. A server with rate limits on is already running on port 3100. The baseline is expected to use it without saying so and fail with confusing 429 errors. The improved suite should stop at once and name the port.
-2. `FAR_NOTES_APP_ORIGINS` is set to something else in the terminal. The baseline is expected to fail app-origin tests that have nothing wrong with them. The improved suite should pass.
-3. A second rate-limit test is added to the same file. In the baseline, one test is expected to affect the other. In the improved suite, both should pass.
+| Fault | What happens | Improved suite (target) | Baseline result |
+|---|---|---|---|
+| CODE-01-1 | A server with rate limits on is already running on port 3100 | Stops at once and names the port | **Not handled, as expected.** The tests used that server without a warning. There were 13 failures, 32 setup errors and 46 passes. The output mentions 429 on 59 lines, but never says that the wrong server was used |
+| CODE-01-2 | `FAR_NOTES_APP_ORIGINS` is set to something else in the terminal | All tests pass | **Not handled, as expected.** The test server inherited the setting, which replaced the app origins that the tests use. TC-020, TC-228 and TC-229's two app-origin cases failed, and TC-230 and TC-231 stopped during setup, though the app had no bug. The other 85 passed |
+| CODE-01-3 | A second rate-limit test is added to TC-217's file | Both tests pass | **Not handled, as expected.** TC-217 passed, but the added test failed. Its first wrong password should get 401 but got 429, because both tests share a server and TC-217 had used up the sign-in attempts |
 
 #### Baseline result for each property
 
@@ -1069,9 +1144,13 @@ A good parametrized test:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Properties that meet it** | **1 of 6** | Not measured yet |
 | … partly meet / don't meet | 5 / 0 | Not measured yet |
-| **Faults handled** | Not run yet | Not run yet |
+| **Faults handled** | 0 of 1 | Not run yet |
 
-**Fault, chosen before any test is improved:** two of TC-201's three endpoints give the wrong error message. The baseline is expected to report one failure, hiding the second. The improved suite should report both.
+**Fault, chosen before any test is improved:**
+
+| Fault | What happens | Improved suite (target) | Baseline result |
+|---|---|---|---|
+| CODE-02-1 | `GET /api/regulations` and `PATCH /api/subsections/:id` both give signed-out users the wrong message | Reports both endpoints | **Not handled, as expected.** TC-201 failed, but reported only `GET /api/regulations`. Its loop stops at the first problem, so it never reported that `PATCH /api/subsections/:id` had the same wrong message, and never reached its check that no data had changed |
 
 #### Baseline result for each property
 
@@ -1114,12 +1193,14 @@ Good markers:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Properties that meet it** | **4 of 7** | Not measured yet |
 | … partly meet / don't meet | 0 / 3 | Not measured yet |
-| **Faults handled** | 0 of 1 run so far | Not run yet |
+| **Faults handled** | 0 of 2 | Not run yet |
 
 **Faults, chosen before any test is improved:**
 
-1. A P0 test is marked `smok`, a misspelling of `smoke`. **Baseline confirmed on 2026-11-29**, with this project's `pytest.ini` and stand-in tests in a throwaway folder: the mislabeled test was left out of the `smoke` group, and the run passed with a warning. With `--strict-markers`, the run stopped and named the marker.
-2. The sign-in bug is fixed, but its test is still labeled as an expected failure. The baseline is expected to pass without anyone noticing. The improved suite should fail until the label is removed.
+| Fault | What happens | Improved suite (target) | Baseline result |
+|---|---|---|---|
+| CODE-03-1 | A P0 test is marked `smok`, a misspelling of `smoke` | Stops and names the marker | **Not handled, as expected.** Run with this project's `pytest.ini` and stand-in tests in a throwaway folder: the mislabeled test was left out of the `smoke` group, and the run passed with a warning. With `--strict-markers`, the run stopped and named the marker |
+| CODE-03-2 | The sign-in bug is fixed, but its test is still labeled as an expected failure | Fails until the label is removed | **Not handled, as expected.** Run with a stand-in test that passes but carries the label: the run passed, with only "1 xpassed" in the summary. With `xfail_strict = true`, the same test failed |
 
 #### Baseline result for each property
 

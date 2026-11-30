@@ -1,0 +1,238 @@
+[
+  {
+    "bug": "TD-01-1",
+    "what": "Today's date is taken from UTC instead of the user's time zone",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.62s"
+  },
+  {
+    "bug": "TD-02-1",
+    "what": "A 14-character password is accepted",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.52s"
+  },
+  {
+    "bug": "TD-02-2",
+    "what": "A reset link never expires",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.85s"
+  },
+  {
+    "bug": "TD-03-1",
+    "what": "A bearer token is refused when there is no Origin header, which is what the Flutter app sends",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_mobile_clients.py::test_tc_230_the_app_can_write_with_a_bearer_token_but_other_origins_cannot"
+    ],
+    "summary": "1 failed, 90 passed, 2 deselected, 1 warning in 10.68s"
+  },
+  {
+    "bug": "TD-03-2",
+    "what": "A bearer token is refused only when there is no Origin header",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 11.06s"
+  },
+  {
+    "bug": "TD-04-1",
+    "what": "A reset link can be used more than once",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.61s"
+  },
+  {
+    "bug": "TD-05-1",
+    "what": "Asking for a new reset link doesn't cancel the old one",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.73s"
+  },
+  {
+    "bug": "TD-06-1",
+    "what": "Signing in with an email address answers normally but creates no session",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.67s"
+  },
+  {
+    "bug": "API-02-1",
+    "what": "Every section the server returns includes user_id",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.63s"
+  },
+  {
+    "bug": "API-03-1",
+    "what": "Resetting a password says it worked but doesn't save the new password",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.51s"
+  },
+  {
+    "bug": "API-03-2",
+    "what": "Asking for a reset link from another website is refused, but the existing link has already been replaced",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.64s"
+  },
+  {
+    "bug": "API-03-3",
+    "what": "Saving a note also erases the item's date",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.55s"
+  },
+  {
+    "bug": "API-04-1",
+    "what": "An impossible date is saved",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.56s"
+  },
+  {
+    "bug": "SEC-01-1",
+    "what": "A wrong password gets 401, but a working session cookie too",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.57s"
+  },
+  {
+    "bug": "SEC-01-2",
+    "what": "Asking for a reset link answers differently for an unknown email",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.61s"
+  },
+  {
+    "bug": "SEC-02-1",
+    "what": "An expired session still works",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.52s"
+  },
+  {
+    "bug": "SEC-02-2",
+    "what": "Resetting one password signs out every user",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.51s"
+  },
+  {
+    "bug": "SEC-03-1",
+    "what": "Another user's locked section answers 403 instead of 404",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.56s"
+  },
+  {
+    "bug": "SEC-03-2",
+    "what": "A study item's title can be changed through the API",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.60s"
+  },
+  {
+    "bug": "SEC-03-3",
+    "what": "Another user's study item can be changed (control)",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_203_another_users_subsection_cant_be_changed"
+    ],
+    "summary": "1 failed, 90 passed, 2 deselected, 1 warning in 10.51s"
+  },
+  {
+    "bug": "SEC-04-1",
+    "what": "A path containing .. sends the server's own file",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.59s"
+  },
+  {
+    "bug": "SEC-04-2",
+    "what": "The pop-up message is inserted as HTML",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "91 passed, 2 deselected, 1 warning in 10.56s"
+  },
+  {
+    "bug": "SEC-04-3",
+    "what": "A heading is inserted into the page as HTML (control)",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/component/test_tracker_security.py::test_tc_211_html_in_a_heading_is_shown_as_text"
+    ],
+    "summary": "1 failed, 90 passed, 2 deselected, 1 warning in 15.84s"
+  }
+]

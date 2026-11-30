@@ -1,0 +1,13 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..711f06b 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -382,6 +382,8 @@ function handle_api_request(PDO $db, array $user, string $path, string $method):
+         $part = requested_part();
+         $id = (int) $m[1];
+         $existing = find_regulation($db, $id, $part, $userId);
++        $any = row($db, 'SELECT is_locked FROM regulations WHERE id = ?', [$id]);
++        if ($any && $any['is_locked']) throw new HttpError(403, 'This regulation heading is protected and cannot be edited.');
+         if (!$existing) throw new HttpError(404, 'Regulation not found.');
+         if ($existing['is_locked']) throw new HttpError(403, 'This regulation heading is protected and cannot be edited.');
+         $body = read_json();

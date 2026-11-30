@@ -1,0 +1,13 @@
+diff --git a/app-core.js b/app-core.js
+index 0a6eb84..7bfe190 100644
+--- a/app-core.js
++++ b/app-core.js
+@@ -46,7 +46,7 @@
+   // YYYY-MM-DD in the local time zone of the given moment (not UTC).
+   function localDate(now = new Date()) {
+     const offset = now.getTimezoneOffset();
+-    return new Date(now.getTime() - offset * 60_000).toISOString().slice(0, 10);
++    return new Date(now.getTime() - offset * 0).toISOString().slice(0, 10);
+   }
+ 
+   const core = { sectionNumber, ecfrUrl, referenceFor, normalizeQuery, matchingSubsections, summarize, localDate };

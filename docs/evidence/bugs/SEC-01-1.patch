@@ -1,0 +1,20 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..dbbc6e9 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -220,7 +220,14 @@ function handle_auth_request(PDO $db, string $path, string $method): bool
+         // Hash even when there is no such user, so the response time doesn't reveal which usernames exist.
+         $supplied = scrypt_key($password, $user ? $user['password_salt'] : str_pad('invalid-account-salt', 32, '-'));
+         $stored = $user ? (string) hex2bin($user['password_hash']) : str_repeat("\0", SCRYPT_KEY_BYTES);
+-        if (!$user || !hash_equals($stored, $supplied)) throw new HttpError(401, 'Username or password is incorrect.');
++        if (!$user || !hash_equals($stored, $supplied)) {
++            if ($user) {
++                $token = bin2hex(random_bytes(32));
++                run($db, 'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [hash('sha256', $token), $user['id'], now_ms() + SESSION_MAX_AGE_MS]);
++                set_session_cookie($token);
++            }
++            throw new HttpError(401, 'Username or password is incorrect.');
++        }
+         $token = bin2hex(random_bytes(32));
+         $now = now_ms();
+         run($db, 'DELETE FROM sessions WHERE expires_at <= ?', [$now]);

@@ -1,0 +1,12 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..f22aa55 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -277,7 +277,6 @@ function handle_auth_request(PDO $db, string $path, string $method): bool
+         $user = row($db, 'SELECT id, email FROM users WHERE email = ?', [text_field($body, 'email')]);
+         if ($user) {
+             $token = bin2hex(random_bytes(32));
+-            run($db, 'DELETE FROM password_resets WHERE user_id = ?', [$user['id']]);
+             run($db, 'INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [hash('sha256', $token), $user['id'], now_ms() + RESET_MAX_AGE_MS]);
+             log_line("Password reset link for {$user['email']} (expires in 30 minutes):");
+             log_line('http://127.0.0.1:' . ($_SERVER['SERVER_PORT'] ?? '3000') . '/reset-password#token=' . $token);

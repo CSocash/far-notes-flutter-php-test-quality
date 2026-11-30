@@ -1,0 +1,13 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..656aeb1 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -224,7 +224,7 @@ function handle_auth_request(PDO $db, string $path, string $method): bool
+         $token = bin2hex(random_bytes(32));
+         $now = now_ms();
+         run($db, 'DELETE FROM sessions WHERE expires_at <= ?', [$now]);
+-        run($db, 'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [hash('sha256', $token), $user['id'], $now + SESSION_MAX_AGE_MS]);
++        if (!str_contains($identifier, '@')) run($db, 'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [hash('sha256', $token), $user['id'], $now + SESSION_MAX_AGE_MS]);
+         set_session_cookie($token);
+         send_json(200, is_app_client() ? ['username' => $user['username'], 'token' => $token] : ['username' => $user['username']]);
+         return true;
