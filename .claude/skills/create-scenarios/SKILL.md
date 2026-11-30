@@ -22,7 +22,7 @@ Assume the role of a senior functional test designer who can think like a real u
 5. Base expected results on the documented rules, never on guesses. Read the code to find behavior the docs don't cover.
    - **If the docs and the app disagree**, write the scenario to match the docs. Add a line to the scenario, `**Known app bug**: <what the app does instead>`, and list it under **Open questions**. Don't turn a bug into an expected result.
    - **If the docs say nothing or are unclear**, ask under **Open questions** instead of deciding.
-   - Existing scenarios that assert the app's current behavior, such as TC-106, stay as they are until the user decides.
+   - Existing scenarios that assert the app's current behavior, such as TC-411 (a wrong-part eCFR link), stay as they are until the user decides.
 
 ## Direction
 Turn a feature, flow, rule, bug or code change into concrete test scenarios for FAR Notes.
