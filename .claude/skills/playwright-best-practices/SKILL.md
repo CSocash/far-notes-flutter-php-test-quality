@@ -12,7 +12,10 @@ These conventions apply to every Playwright test in this repo. Tests are written
 - **`/create-scenarios`** writes `docs/test-scenarios.md` (what to test, with TC ids).
 - **`/test-strategy`** writes `docs/test-strategy.md` (which layer tests each scenario).
 - **`/generate-tests`** writes, runs and fixes the tests.
+- **`/improve-tests`** strengthens existing tests and proves it with deliberate bugs.
 - **This skill** says how to write each test so it is readable, isolated and not flaky.
+
+`docs/test-quality-standard.md` says what a test must check. If it and this skill disagree, follow the standard and tell the user.
 
 Core principles:
 
@@ -20,7 +23,8 @@ Core principles:
 2. **Every test stands alone.** Each test creates its own user and data through the API, never depends on another test, and can run in any order.
 3. **Never wait for time; wait for state.** Use `expect(...)` assertions, which retry automatically, and wait for the specific network response. Never use `page.wait_for_timeout()` or `time.sleep()` inside a test.
 4. **Use the lowest layer that proves the behavior.** Follow the layer chosen in `docs/test-strategy.md`, and don't drive the UI to check server validation.
-5. **One test, one TC.** Each test function name starts with its scenario id (`test_tc_006_…`), so a failure points straight to the scenario.
+5. **Prove the outcome.** Check that the action really happened, or really didn't, and not only that something answered. Read data back through a separate request, and check that nearby data is untouched (API-03).
+6. **One test, one TC.** Each test function name starts with its scenario id (`test_tc_006_…`), so a failure points straight to the scenario.
 
 Use the `far-notes-domain` skill for expected behavior, UI labels and API contracts. Don't guess them.
 
@@ -236,7 +240,11 @@ def test_tc_006_marking_a_subsection_covered_persists(page, fresh_user, tracker_
   - Header names in `res.headers` are lowercase.
   - Playwright sends no `Origin` header by default, which this server accepts (TC-207). For cross-origin tests (TC-206), pass `headers={"Origin": "http://evil.example"}`.
 - **Parameterize** repeated cases with `@pytest.mark.parametrize("value", [...])`. The test id shows each case, for example `test_tc_202_…[/login]`.
-- **Known bugs**: if a test asserts the fixed behavior before the fix lands, use `@pytest.mark.xfail(strict=True, reason="TC-106: <rule>; app does <actual>")`. `strict=True` makes the test fail when the bug is fixed, as a reminder to remove the marker. A missing hook uses `@pytest.mark.skip(reason="FIXME: …")`. Never skip without a reason.
+- **Known bugs**: keep the correct expectation, and mark the test `@pytest.mark.xfail(raises=AssertionError, reason="TC-301: <rule>; app does <actual>")`.
+  - `xfail_strict = true` in `pytest.ini` makes the run fail once the bug is fixed, as a reminder to remove the mark.
+  - `raises=AssertionError` means that other errors, such as a crash in the test, still count as failures. It doesn't tell one failed assertion from another.
+  - So test the dangerous outcome **separately, without the mark**. TC-301 has one ordinary test that an unusable password never signs anyone in, and one marked test for the wrong status and message.
+- **Missing hooks**: use `@pytest.mark.skip(reason="FIXME: …")`. Never skip without a reason.
 - **Soft checks**: Python Playwright has no `expect.soft`. Put related checks in one test in order of importance. For noisy, non-functional measurements (TC-215 timing), use `record_property` plus `warnings.warn` instead of a failing assert.
 
 ## Page Object Model (POM)
@@ -485,6 +493,6 @@ with page.expect_response(lambda r: "/api/subsections/" in r.url and r.request.m
 | Checking CSS classes or internal JS variables | Couples tests to implementation | Assert visible text, state or accessible names. `is-active` on filters is the one accepted exception |
 | Computing "today" in the test | Fails around midnight and across time zones | `page.clock.set_fixed_time` plus the conftest `timezone_id` |
 | Running against a server without the rate-limit override | Fails with 429 after the 5th registration | Let `test_server` start the server, or set `FAR_NOTES_DISABLE_RATE_LIMIT=1` |
-| `pytest.mark.skip` with no reason, or a plain `xfail` | Silently shrinks the suite, or hides a fix | `skip(reason="FIXME: …")`, `xfail(strict=True, reason=…)` |
+| `pytest.mark.skip` with no reason, or an `xfail` with no reason or expected error | Silently shrinks the suite, or hides a fix | `skip(reason="FIXME: …")`, `xfail(raises=AssertionError, reason=…)`; see Known bugs |
 | Long tests that check many unrelated things | One failure hides the rest, and they map poorly to TC ids | One TC per test, or `parametrize` for variations |
 | Raising timeouts or adding retries to "fix" flakiness | Hides real races | Find and wait for the actual condition |

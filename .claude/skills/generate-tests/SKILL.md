@@ -6,7 +6,7 @@ argument-hint: "[TC ids, feature-name, layer (unit|api|component|e2e), or blank 
 
 # Generate Tests
 
-Turn scenarios into working **Python** tests: pytest with pytest-playwright for the API, component and E2E layers. Unit tests for the JavaScript helpers are the only exception and use `node:test`. A test is **done** only when it passes for the right reason, or fails because of a confirmed application bug that is clearly marked.
+Turn scenarios into working **Python** tests: pytest with pytest-playwright for the API, component and E2E layers. Unit tests for the JavaScript helpers are the only exception and use `node:test`. A test is **done** only when it passes and has been shown to fail when the app is wrong (step 3), or fails because of a confirmed application bug that is clearly marked.
 
 ## Inputs
 
@@ -16,6 +16,7 @@ Turn scenarios into working **Python** tests: pytest with pytest-playwright for 
 | `docs/test-scenarios.md` | Steps, expected results and the Business Rule for each TC |
 | `docs/test-strategy.md` | The layer, supporting layer, target file and prerequisites for each TC |
 | `playwright-best-practices` skill | **Load it before writing any code.** It covers config, naming, locators, fixtures, POM, mocking, waits and anti-patterns |
+| `docs/test-quality-standard.md` | The rules each test must meet, such as API-01 and API-03 for API tests |
 | `far-notes-domain` skill | Expected behavior. In step 5, it is the reference for deciding test bug versus application bug |
 
 If either `docs/` file is missing, stop and tell the user to run `/create-scenarios` and then `/test-strategy`.
@@ -47,7 +48,7 @@ If anything is missing, **don't write tests that rely on it**. List what's missi
    - Wait for the specific response or state, never a fixed time. Control time with `page.clock` (`install`, `set_fixed_time`, `run_for`).
 4. Reuse or extend shared code (`tests/conftest.py`, `tests/support`, `tests/pages`, `tests/mocks`) instead of copying it into tests.
 5. Each **[Manual/Setup-heavy]** TC uses the hook named in the strategy, such as the DB reset-token fixture or a dedicated server process. If the hook doesn't exist, mark the test `@pytest.mark.skip(reason="FIXME: <missing hook>")`, and report it.
-6. Don't add assertions the scenario doesn't call for, and don't weaken the ones it does.
+6. Check the outcome, not only the response, and follow the rules in `docs/test-quality-standard.md` that apply. If a test needs a stronger check than its scenario asks for, propose the scenario change, update the scenario first, then write the check, so the two stay in step (TD-06). Never weaken a check.
 
 ### 2. Validate the tests (static review plus a live check with Playwright MCP)
 
@@ -56,6 +57,7 @@ Before running anything, confirm that each test is correct in principle.
 **Static review**: go through this checklist for every new or changed test.
 
 - [ ] It traces to exactly one TC, and every Expected Result is asserted.
+- [ ] It meets the rules that apply in `docs/test-quality-standard.md`. For example: exact status, message and headers (API-01), what changed and what didn't, read back separately (API-03), and no cookie or token after a refusal (SEC-01).
 - [ ] It is at the layer the strategy assigned. There are no network stubs in E2E and no real-server dependency in component tests.
 - [ ] It has no `wait_for_timeout`, `time.sleep`, `networkidle`, focused runs left in (`-k` in `pytest.ini`), CSS or XPath chains (unless the best-practices table allows them), `expect` inside page objects, or UI-based setup.
 - [ ] It creates its own user and data, and doesn't depend on test order.
@@ -89,6 +91,11 @@ node --test tests/unit                               # unit (JavaScript helpers)
 
 - First run the new tests alone. When they pass, run the whole file, then the whole project, to catch interference between tests.
 - Run each new test **3 times** (`for i in 1 2 3; do .venv/bin/pytest -k <tests> -q; done`, or `--count=3` if `pytest-repeat` is added) to catch flakiness before calling it done.
+- **Prove each new test can fail.** Passing isn't evidence that a test checks anything.
+  - Choose a realistic bug that the test should catch, and write down that expectation first.
+  - Put it in a separate copy of the project (`git worktree`), never in the working folder. Stop any server on port 3100 first, because the tests would reuse it and never meet the bug.
+  - Confirm that the test passes in the copy without the bug, that a separate check finds the bug, and that the test fails because of it.
+  - If it still passes, fix the test. If the bug can't be caught at this layer, say so in the report.
 - Keep the actual output: pass and fail counts, error messages and trace paths. Never summarize a run you didn't see.
 
 ### 4. If a test fails, debug and fix
@@ -131,10 +138,10 @@ When the app's behavior differs from what the test expects, decide **which one i
 | Domain docs say | App does | Test expects | Verdict | Action |
 |-----------------|----------|--------------|---------|--------|
 | X | X | Y | **Test bug** (the test or scenario is out of date) | Fix the test. If the scenario text is wrong too, update `docs/test-scenarios.md` and say so |
-| X | Y | X | **Application bug** | Keep the assertion. Mark it `@pytest.mark.xfail(strict=True, reason=...)` naming the TC, the rule and the observed behavior. Report it. Don't change app code without the user's approval |
+| X | Y | X | **Application bug** | Keep the assertion. Mark it as an expected failure, as described in `playwright-best-practices` › Known bugs, naming the TC, the rule and the observed behavior. Report it. Don't change app code without the user's approval |
 | X (recently changed) | Y (old behavior) | X | **Application bug**: the requirement changed and the code hasn't caught up | As above, and point to the doc change |
 | Silent or ambiguous | Y | X | **Unclear requirement** | Don't guess. Add it to Open Questions and ask the user whether Y is intended. Keep the test as `@pytest.mark.skip(reason="FIXME: awaiting decision")` until it's decided |
-| X | Y | Y | **Test asserts the wrong behavior** (it locked in a bug) | Flag it. The test should assert X and be marked `xfail(strict=True)` |
+| X | Y | Y | **Test asserts the wrong behavior** (it locked in a bug) | Flag it. The test should assert X and be marked as an expected failure |
 
 4. Scenarios that are documented as asserting **current behavior** pass on today's behavior until the user decides otherwise. These are listed in the strategy's Open Questions, for example TC-207, TC-216, TC-220, TC-318, TC-411, TC-414, TC-415 and the TC-106 focus bug.
 5. A doc change that affects **other** scenarios gets reported, so `/create-scenarios` and `/test-strategy` can be rerun.
@@ -149,6 +156,7 @@ At the end, report the following (and keep it short):
 **Files**: created or changed, each with the TC ids it covers
 **Run**: <command> → <passed>/<failed>/<skipped>, repeated 3× (state if not)
 **Live validation (Playwright MCP)**: done or skipped (with the reason)
+**Deliberate bugs**: each bug, whether it was expected to be caught, and whether the test caught it
 
 | TC | Layer | Status | Notes |
 |----|-------|--------|-------|
