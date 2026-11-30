@@ -122,7 +122,7 @@ Each bug was chosen, with the expected result, before any test was improved. It 
 - **Result:** of the first 22 bugs, the baseline missed 19 and caught 3. The expectation was right for 21 of them: 19 misses and 2 controls caught. It was wrong for TD-03-1, which was expected to be missed. TD-03-2, a narrower bug added because of that, was also missed, making 20 missed and 3 caught out of 23.
 - **This isn't a general detection rate.** Most bugs were chosen at weak spots already found by reading, so the share caught says how well the weak spots were predicted, not how good the suite is.
 - **"Missed"** in the tables below means that all 91 tests passed with the bug in place.
-- **After:** results in the "After" columns marked "so far" are from 29 November 2026, with only TC-126 and TC-206 improved. All 23 bugs were run again and 8 were caught. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
+- **After:** results in the "After" columns marked "so far" are from 29 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
 - **Files:** `docs/evidence/bugs/` holds each bug as a patch, the results, and `run_bugs.py`, which repeats the runs. The CODE faults were run by hand, so they have no patches.
 
 ### TD-01: Partitions
@@ -156,9 +156,9 @@ Choose a value that would give a **different result** if the app treated its gro
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Inputs that meet it** | **2 of 13** | Not measured yet |
-| … partly meet / don't meet | 2 / 9 | Not measured yet |
-| **Groups tested** | 22 of 49 | Not measured yet |
+| **Inputs that meet it** | **2 of 13** | **3 of 13** so far |
+| … partly meet / don't meet | 2 / 9 | 1 / 9 so far |
+| **Groups tested** | 22 of 49 | 23 of 49 so far |
 | **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
@@ -499,7 +499,7 @@ Scored by AI from reading the code and tests at `baseline`. The states and moves
 |---|---|---|
 | **The rule** | Test names carried scenario IDs; completeness wasn't a rule | Written, with the checks above |
 | **Automated scenarios with every expected result checked** | **53 of 57** | **54 of 57** so far |
-| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
+| **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -560,10 +560,10 @@ When a test is about several responses, it meets the rule only if all of them do
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Test functions that meet it** | **20 of 35** | Not measured yet |
-| … partly meet / don't meet | 13 / 2 | Not measured yet |
-| **Tests as pytest counts them** | 50 of 67 (15 partly, 2 don't) | Not measured yet |
-| **Example** | TC-406 checks only 401 and 200 | Not improved yet |
+| **Test functions that meet it** | **20 of 35** | **25 of 35** so far |
+| … partly meet / don't meet | 13 / 2 | 9 / 1 so far |
+| **Tests as pytest counts them** | 50 of 67 (15 partly, 2 don't) | 55 of 67 (11 partly, 1 doesn't) so far |
+| **Example** | TC-406 checks only 401 and 200 | TC-406 checks the status, message, cookie and session, whether the password is refused or accepted |
 | **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
 The "after" is measured against the same 35 original functions, each counted by its scenario and what it checks, even if tests are later combined (CODE-02). New tests are reported separately.
@@ -756,8 +756,8 @@ Scored by AI from reading the code and tests at `baseline`.
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Errors that meet it** | **7 of 28** | Not measured yet |
-| … partly meet / don't meet | 1 / 20 | Not measured yet |
+| **Errors that meet it** | **7 of 28** | **8 of 28** so far |
+| … partly meet / don't meet | 1 / 20 | 0 / 20 so far |
 | **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
 | **Real bugs found** | None | 1 so far (below), while writing this rule |
 
@@ -833,8 +833,8 @@ A good authentication test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Protections that meet it** | **2 of 12** | **3 of 12** so far |
-| … partly meet / don't meet | 4 / 6 | 4 / 5 so far |
+| **Protections that meet it** | **2 of 12** | **6 of 12** so far |
+| … partly meet / don't meet | 4 / 6 | 2 / 4 so far |
 | **Deliberate bugs caught** | 0 of 2 | 1 of 2 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
@@ -1192,9 +1192,9 @@ Good markers:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Properties that meet it** | **4 of 7** | Not measured yet |
-| … partly meet / don't meet | 0 / 3 | Not measured yet |
-| **Faults handled** | 0 of 2 | Not run yet |
+| **Properties that meet it** | **4 of 7** | **5 of 7** so far |
+| … partly meet / don't meet | 0 / 3 | 0 / 2 so far |
+| **Faults handled** | 0 of 2 | 1 of 2 so far (CODE-03-2) |
 
 **Faults, chosen before any test is improved:**
 
