@@ -1,0 +1,13 @@
+diff --git a/app.js b/app.js
+index e677125..88174a5 100644
+--- a/app.js
++++ b/app.js
+@@ -54,7 +54,7 @@ function makeSectionRow(regulation, expanded) {
+   const headingNumber = sectionNumber(regulation.regulation);
+   const headingLink = document.createElement("a");
+   headingLink.className = "section-heading-link";
+-  headingLink.textContent = regulation.regulation;
++  headingLink.innerHTML = regulation.regulation;
+   headingLink.target = "_blank";
+   headingLink.rel = "noopener noreferrer";
+   headingLink.setAttribute("aria-label", `Open ${regulation.regulation} in the eCFR in a new tab`);

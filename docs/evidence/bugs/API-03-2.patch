@@ -1,0 +1,20 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..1b24c0f 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -271,7 +271,6 @@ function handle_auth_request(PDO $db, string $path, string $method): bool
+     }
+ 
+     if ($path === '/api/auth/forgot-password' && $method === 'POST') {
+-        require_allowed_origin();
+         if (!consume_rate_limit($db, 'reset')) throw new HttpError(429, 'Too many reset requests. Please wait 15 minutes and try again.');
+         $body = read_json();
+         $user = row($db, 'SELECT id, email FROM users WHERE email = ?', [text_field($body, 'email')]);
+@@ -282,6 +281,7 @@ function handle_auth_request(PDO $db, string $path, string $method): bool
+             log_line("Password reset link for {$user['email']} (expires in 30 minutes):");
+             log_line('http://127.0.0.1:' . ($_SERVER['SERVER_PORT'] ?? '3000') . '/reset-password#token=' . $token);
+         }
++        require_allowed_origin();
+         send_json(200, ['message' => 'If an account matches that address, a reset link is available in the local server terminal.']);
+         return true;
+     }

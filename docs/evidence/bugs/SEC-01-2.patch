@@ -1,0 +1,12 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..f6e096b 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -282,6 +282,7 @@ function handle_auth_request(PDO $db, string $path, string $method): bool
+             log_line("Password reset link for {$user['email']} (expires in 30 minutes):");
+             log_line('http://127.0.0.1:' . ($_SERVER['SERVER_PORT'] ?? '3000') . '/reset-password#token=' . $token);
+         }
++        if (!$user) throw new HttpError(404, 'No account uses that email address.');
+         send_json(200, ['message' => 'If an account matches that address, a reset link is available in the local server terminal.']);
+         return true;
+     }

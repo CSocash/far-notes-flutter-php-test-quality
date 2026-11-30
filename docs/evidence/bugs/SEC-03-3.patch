@@ -1,0 +1,15 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..27f24fe 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -398,8 +398,8 @@ function handle_api_request(PDO $db, array $user, string $path, string $method):
+         $body = read_json();
+         $subsection = row($db, '
+             SELECT s.id FROM regulation_subsections s JOIN regulations r ON r.id = s.regulation_id
+-            WHERE s.id = ? AND r.part = ? AND r.user_id = ?
+-        ', [(int) $m[1], $part, $userId]);
++            WHERE s.id = ? AND r.part = ?
++        ', [(int) $m[1], $part]);
+         if (!$subsection) throw new HttpError(404, 'Subsection not found.');
+         $updates = [];
+         $values = [];

@@ -1,0 +1,13 @@
+diff --git a/app.js b/app.js
+index e677125..c9b1896 100644
+--- a/app.js
++++ b/app.js
+@@ -317,7 +317,7 @@ async function addRegulation() {
+ 
+ function showToast(message) {
+   const toast = document.querySelector("#toast");
+-  toast.textContent = message;
++  toast.innerHTML = message;
+   toast.classList.add("is-visible");
+   clearTimeout(toastTimer);
+   toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 2400);

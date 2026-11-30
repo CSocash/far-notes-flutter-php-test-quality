@@ -1,0 +1,13 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..c116151 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -409,7 +409,7 @@ function handle_api_request(PDO $db, array $user, string $path, string $method):
+             $values[] = $body['covered'] ? 1 : 0;
+         }
+         if (array_key_exists('date', $body)) {
+-            if (!is_iso_date($body['date'])) throw new HttpError(400, 'Date must be a valid YYYY-MM-DD date.');
++            if (!is_string($body['date'])) throw new HttpError(400, 'Date must be a valid YYYY-MM-DD date.');
+             $updates[] = 'date = ?';
+             $values[] = $body['date'];
+         }

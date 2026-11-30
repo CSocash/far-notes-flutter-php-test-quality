@@ -1,0 +1,12 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..973533f 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -298,7 +298,6 @@ function handle_auth_request(PDO $db, string $path, string $method): bool
+         $reset = row($db, 'SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > ?', [hash('sha256', $token), now_ms()]);
+         if (!$reset) throw new HttpError(400, $invalidLink);
+         $salt = new_password_salt();
+-        run($db, 'UPDATE users SET password_salt = ?, password_hash = ? WHERE id = ?', [$salt, hash_password($password, $salt), $reset['user_id']]);
+         run($db, 'DELETE FROM password_resets WHERE user_id = ?', [$reset['user_id']]);
+         run($db, 'DELETE FROM sessions WHERE user_id = ?', [$reset['user_id']]);
+         send_json(200, ['passwordUpdated' => true]);

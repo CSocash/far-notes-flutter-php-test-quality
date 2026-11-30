@@ -1,0 +1,13 @@
+diff --git a/backend/router.php b/backend/router.php
+index b8a1d9f..1729e13 100644
+--- a/backend/router.php
++++ b/backend/router.php
+@@ -158,7 +158,7 @@ function authenticated_user(PDO $db): ?array
+         WHERE sessions.token_hash = ?
+     ', [hash('sha256', $token)]);
+     if (!$session) return null;
+-    if ($session['expires_at'] <= now_ms()) {
++    if (false) {
+         run($db, 'DELETE FROM sessions WHERE token_hash = ?', [hash('sha256', $token)]);
+         return null;
+     }

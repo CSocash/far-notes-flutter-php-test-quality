@@ -1,0 +1,13 @@
+diff --git a/backend/validation.php b/backend/validation.php
+index 79d1cf3..aa267e8 100644
+--- a/backend/validation.php
++++ b/backend/validation.php
+@@ -41,7 +41,7 @@ function check_email(string $email): ?string
+ // Length is counted in characters; the limit is in UTF-8 bytes.
+ function check_password(string $password): ?string
+ {
+-    if (char_length($password) < PASSWORD_MIN_LENGTH) return 'Password must be at least ' . PASSWORD_MIN_LENGTH . ' characters.';
++    if (char_length($password) < PASSWORD_MIN_LENGTH - 1) return 'Password must be at least ' . PASSWORD_MIN_LENGTH . ' characters.';
+     if (strlen($password) > PASSWORD_MAX_BYTES) return 'Password must be ' . PASSWORD_MAX_BYTES . ' bytes or fewer.';
+     return null;
+ }

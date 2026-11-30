@@ -176,6 +176,12 @@ Scenarios without a test that fill a related gap: TC-307 and TC-400 (P1), TC-402
 | TC-129 checks only Max-Age | **Wrong.** It matches the whole cookie and meets its scenario. No test proves that the server enforces the 7 days. |
 | TC-206 has two `lambda: True` checks | **Right, but incomplete.** See the TC-206 row above. |
 
+### Found after the assessment
+
+| Date | Found |
+|---|---|
+| 2026-11-29 | **A known app bug that no baseline test catches:** signing in with an empty, missing or non-text password returns 200 with PHP warnings showing server file paths, instead of 401. No cookie is set. Confirmed on a throwaway server, with a wrong password as the control (401). Present in the `baseline` code. See `docs/test-scenarios.md`, Open questions 15. |
+
 ### Documentation that no longer matches the code
 
 - `docs/test-strategy.md` sends TC-307, 400, 402 and 403 to JavaScript unit tests, but validation is now PHP.
