@@ -741,15 +741,23 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 ### TC-126: A password reset signs the user out everywhere [Manual/Setup-heavy]
 **Category**: Business Rule
 **Priority**: P0
-**Preconditions**: A user signed in on browser contexts A and B. A reset token from the console.
+**Preconditions**: A user signed in on browser contexts A and B, and in the app (a bearer token, sent with no `Origin` header). A different user, also signed in. A reset token for the first user from the console.
 **Steps**:
 1. Reset the password with the token.
 2. In context A, reload `/`.
 3. In context B, call `GET /api/regulations?part=91`.
+4. With the app's bearer token, call `GET /api/regulations?part=91`.
+5. As the different user, call `GET /api/regulations?part=91`.
+6. Sign in with the old password.
+7. Sign in with the new password, then call `GET /api/regulations?part=91`.
 
 **Expected Results**:
+- Step 1 returns 200 `{ passwordUpdated: true }`.
 - A is redirected to `/login`.
-- B gets 401 "Sign in required."
+- B and the app get 401 "Sign in required."
+- The different user is still signed in: step 5 returns 200.
+- Step 6 returns 401 "Username or password is incorrect." and sets no cookie.
+- Step 7 signs in, and the regulations load.
 
 **Business Rule**: api-reference.md › reset-password revokes sessions
 **Suggested Layer**: E2E
@@ -926,8 +934,8 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 ### TC-206: Cross-origin writes are blocked
 **Category**: Security
 **Priority**: P0
-**Preconditions**: A fresh user's session cookie.
-**Steps**: Send each of these with the header `Origin: http://evil.example`:
+**Preconditions**: A fresh user's session cookie. For 4 and 5, a valid reset link for that user.
+**Steps**: Send each of these, otherwise valid, with the header `Origin: http://evil.example`:
 1. `POST /api/auth/login`
 2. `POST /api/auth/register`
 3. `POST /api/auth/logout`
@@ -940,6 +948,8 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Expected Results**:
 - Each returns 403 `{ error: "Request origin is not allowed." }` and has no effect.
 - The logout attempt leaves the session valid.
+- The forgot-password attempt leaves the existing reset link working, and creates no other link.
+- The reset-password attempt, sent with the valid link, leaves the user signed in, the old password working, the new password refused and the link unused.
 
 **Business Rule**: business-rules.md › Accounts: mismatched Origin returns 403
 **Suggested Layer**: API

@@ -122,6 +122,7 @@ Each bug was chosen, with the expected result, before any test was improved. It 
 - **Result:** of the first 22 bugs, the baseline missed 19 and caught 3. The expectation was right for 21 of them: 19 misses and 2 controls caught. It was wrong for TD-03-1, which was expected to be missed. TD-03-2, a narrower bug added because of that, was also missed, making 20 missed and 3 caught out of 23.
 - **This isn't a general detection rate.** Most bugs were chosen at weak spots already found by reading, so the share caught says how well the weak spots were predicted, not how good the suite is.
 - **"Missed"** in the tables below means that all 91 tests passed with the bug in place.
+- **After:** results in the "After" columns marked "so far" are from 29 November 2026, with only TC-126 and TC-206 improved. All 23 bugs were run again and 8 were caught. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
 - **Files:** `docs/evidence/bugs/` holds each bug as a patch, the results, and `run_bugs.py`, which repeats the runs. The CODE faults were run by hand, so they have no patches.
 
 ### TD-01: Partitions
@@ -158,7 +159,7 @@ Choose a value that would give a **different result** if the app treated its gro
 | **Inputs that meet it** | **2 of 13** | Not measured yet |
 | … partly meet / don't meet | 2 / 9 | Not measured yet |
 | **Groups tested** | 22 of 49 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -258,7 +259,7 @@ For limits with no refusal, such as midnight, check the result on each side.
 | **Limits that meet it** | **1 of 16** | Not measured yet |
 | … partly meet / don't meet | 0 / 15 | Not measured yet |
 | **Sides tested** | 2 of 32 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 2 | Not run yet |
+| **Deliberate bugs caught** | 0 of 2 | 0 of 2 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -321,7 +322,7 @@ A good decision table:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Decisions that meet it** | **2 of 7** | Not measured yet |
 | … partly meet / don't meet | 4 / 1 | Not measured yet |
-| **Deliberate bugs caught** | 1 of 2 | Not run yet |
+| **Deliberate bugs caught** | 1 of 2 | 2 of 2 so far |
 
 Decisions are the headline. A count of combinations (37 of 55) would be inflated by the 16 that TC-221 tests.
 
@@ -383,7 +384,7 @@ A good transition test:
 | **Things with states that meet it** | **1 of 7** | Not measured yet |
 | … partly meet / don't meet | 4 / 2 | Not measured yet |
 | **Moves tested** | 21 of 38 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -453,7 +454,7 @@ Scored by AI from reading the code and tests at `baseline`. The states and moves
 | **The rule** | Priorities written down; nothing about how strong a test must be | Written, with the checks above |
 | **P0 scenarios with a test** | 23 of 23 | Not measured yet |
 | **P0 API tests that meet API-01** | **16 of 21** | Not measured yet |
-| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -497,8 +498,8 @@ Scored by AI from reading the code and tests at `baseline`. The states and moves
 | | Before | After |
 |---|---|---|
 | **The rule** | Test names carried scenario IDs; completeness wasn't a rule | Written, with the checks above |
-| **Automated scenarios with every expected result checked** | **53 of 57** | Not measured yet |
-| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+| **Automated scenarios with every expected result checked** | **53 of 57** | **54 of 57** so far |
+| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -563,7 +564,7 @@ When a test is about several responses, it meets the rule only if all of them do
 | … partly meet / don't meet | 13 / 2 | Not measured yet |
 | **Tests as pytest counts them** | 50 of 67 (15 partly, 2 don't) | Not measured yet |
 | **Example** | TC-406 checks only 401 and 200 | Not improved yet |
-| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
 The "after" is measured against the same 35 original functions, each counted by its scenario and what it checks, even if tests are later combined (CODE-02). New tests are reported separately.
 
@@ -635,7 +636,7 @@ The content type is reported on its own row and isn't part of the count.
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Kinds of response that meet it** | **6 of 13** | Not measured yet |
 | … partly meet / don't meet | 4 / 3 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -696,9 +697,9 @@ A good side-effect check:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Writes that meet it** | **8 of 16** | Not measured yet |
-| … partly meet / don't meet | 5 / 3 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 3 | Not run yet |
+| **Writes that meet it** | **8 of 16** | **11 of 16** so far |
+| … partly meet / don't meet | 5 / 3 | 4 / 1 so far |
+| **Deliberate bugs caught** | 0 of 3 | 2 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -757,7 +758,7 @@ Scored by AI from reading the code and tests at `baseline`.
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Errors that meet it** | **7 of 28** | Not measured yet |
 | … partly meet / don't meet | 1 / 20 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 1 | Not run yet |
+| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
 | **Real bugs found** | None | 1 so far (below), while writing this rule |
 
 **Deliberate bugs, chosen before any test is improved:**
@@ -832,9 +833,9 @@ A good authentication test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Protections that meet it** | **2 of 12** | Not measured yet |
-| … partly meet / don't meet | 4 / 6 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 2 | Not run yet |
+| **Protections that meet it** | **2 of 12** | **3 of 12** so far |
+| … partly meet / don't meet | 4 / 6 | 4 / 5 so far |
+| **Deliberate bugs caught** | 0 of 2 | 1 of 2 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -899,9 +900,9 @@ A good session test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Protections that meet it** | **5 of 12** | Not measured yet |
-| … partly meet / don't meet | 1 / 6 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 2 | Not run yet |
+| **Protections that meet it** | **5 of 12** | **6 of 12** so far |
+| … partly meet / don't meet | 1 / 6 | 0 / 6 so far |
+| **Deliberate bugs caught** | 0 of 2 | 1 of 2 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -964,9 +965,9 @@ A good access control test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Protections that meet it** | **7 of 15** | Not measured yet |
-| … partly meet / don't meet | 3 / 5 | Not measured yet |
-| **Deliberate bugs caught** | 1 of 3 | Not run yet |
+| **Protections that meet it** | **7 of 15** | **8 of 15** so far |
+| … partly meet / don't meet | 3 / 5 | 2 / 5 so far |
+| **Deliberate bugs caught** | 1 of 3 | 1 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -1028,7 +1029,7 @@ A good injection test:
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Places that meet it** | **3 of 10** | Not measured yet |
 | … partly meet / don't meet | 1 / 6 | Not measured yet |
-| **Deliberate bugs caught** | 1 of 3 | Not run yet |
+| **Deliberate bugs caught** | 1 of 3 | 1 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
