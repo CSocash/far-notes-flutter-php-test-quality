@@ -122,7 +122,7 @@ Each bug was chosen, with the expected result, before any test was improved. It 
 - **Result:** of the first 22 bugs, the baseline missed 19 and caught 3. The expectation was right for 21 of them: 19 misses and 2 controls caught. It was wrong for TD-03-1, which was expected to be missed. TD-03-2, a narrower bug added because of that, was also missed, making 20 missed and 3 caught out of 23.
 - **This isn't a general detection rate.** Most bugs were chosen at weak spots already found by reading, so the share caught says how well the weak spots were predicted, not how good the suite is.
 - **"Missed"** in the tables below means that all 91 tests passed with the bug in place.
-- **After:** results in the "After" columns marked "so far" are from 29 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
+- **After:** results in the "After" columns marked "so far" are from 29 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught), then TC-213 and TC-427 (still 9 of 23). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
 - **Files:** `docs/evidence/bugs/` holds each bug as a patch, the results, and `run_bugs.py`, which repeats the runs. The CODE faults were run by hand, so they have no patches.
 
 ### TD-01: Partitions
@@ -560,9 +560,9 @@ When a test is about several responses, it meets the rule only if all of them do
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Test functions that meet it** | **20 of 35** | **25 of 35** so far |
-| … partly meet / don't meet | 13 / 2 | 9 / 1 so far |
-| **Tests as pytest counts them** | 50 of 67 (15 partly, 2 don't) | 55 of 67 (11 partly, 1 doesn't) so far |
+| **Test functions that meet it** | **20 of 35** | **26 of 35** so far |
+| … partly meet / don't meet | 13 / 2 | 8 / 1 so far |
+| **Tests as pytest counts them** | 50 of 67 (15 partly, 2 don't) | 56 of 67 (10 partly, 1 doesn't) so far |
 | **Example** | TC-406 checks only 401 and 200 | TC-406 checks the status, message, cookie and session, whether the password is refused or accepted |
 | **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
@@ -697,8 +697,8 @@ A good side-effect check:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Writes that meet it** | **8 of 16** | **11 of 16** so far |
-| … partly meet / don't meet | 5 / 3 | 4 / 1 so far |
+| **Writes that meet it** | **8 of 16** | **13 of 16** so far |
+| … partly meet / don't meet | 5 / 3 | 2 / 1 so far |
 | **Deliberate bugs caught** | 0 of 3 | 2 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
@@ -833,8 +833,8 @@ A good authentication test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Protections that meet it** | **2 of 12** | **6 of 12** so far |
-| … partly meet / don't meet | 4 / 6 | 2 / 4 so far |
+| **Protections that meet it** | **2 of 12** | **7 of 12** so far |
+| … partly meet / don't meet | 4 / 6 | 1 / 4 so far |
 | **Deliberate bugs caught** | 0 of 2 | 1 of 2 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
@@ -1027,8 +1027,8 @@ A good injection test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Places that meet it** | **3 of 10** | Not measured yet |
-| … partly meet / don't meet | 1 / 6 | Not measured yet |
+| **Places that meet it** | **2 of 10** (corrected from 3, below) | **3 of 10** so far |
+| … partly meet / don't meet | 2 / 6 | 1 / 6 so far |
 | **Deliberate bugs caught** | 1 of 3 | 1 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
@@ -1045,7 +1045,7 @@ Scored by AI from reading the code and tests at `baseline`.
 
 | What must be true | Where the data goes | A test that proves it | What isn't proved | Result | Plan |
 |---|---|---|---|---|---|
-| A database command typed as a username doesn't sign a person in | `POST /api/auth/login` | TC-213: the request is refused and no cookie is set | Nothing is missing | Meets | None needed |
+| A database command typed as a username doesn't sign a person in | `POST /api/auth/login` | TC-213: the request is refused and no cookie is set | TC-213 uses a wrong password, so the request is refused even if the command runs | Partly meets | Improve TC-213 so that it also uses the account's right password |
 | A heading containing HTML is shown as text | `PATCH /api/regulations/:id?part=`, then the tracker page | TC-211: saved exactly as sent, and no script runs on the page | Nothing is missing | Meets | None needed |
 | A note containing HTML is shown as text | `PATCH /api/subsections/:id?part=`, then the tracker page and its search | TC-212: saved exactly as sent, and no script runs on the page | Nothing is missing | Meets | None needed |
 | A heading can't create a dangerous link | The heading's link on the tracker page | TC-010: a numbered heading links only to the eCFR | That a heading without a number has no link at all | Partly meets | Improve TC-211 to check that its heading has no link |
@@ -1333,3 +1333,5 @@ Scored by AI from running Ruff and `flutter analyze`, and reading the settings a
 | Types are checked | None | No type checker is set up | Doesn't meet | Record, because it's new tooling that wouldn't make a test check more |
 
 **Judgment call (agreed):** Ruff's `S` (security) rules are left off. They report 200 problems, but 180 of them are "uses `assert`", which every pytest test does.
+
+**Correction (29 November 2026):** the row for a database command typed as a username was first scored "Meets", from reading TC-213. When a SQL injection bug was put into a copy of the app, TC-213 and all 91 non-device baseline tests passed, so it's now "Partly meets". The app itself isn't vulnerable here. This baseline is 2 of 10, not 3.

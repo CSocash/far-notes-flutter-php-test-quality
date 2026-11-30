@@ -17,6 +17,7 @@ The scores count how much of what each rule asks for the tests really check.
 | **API-04:** error responses that a test fully checks | An error could show the wrong message, or reveal private details | 28 error responses |
 | **TD-01:** inputs where every group of values is tested | A whole kind of input, such as an empty password, can go untested | 13 inputs |
 | **CODE-03:** properties of test labels that are right across the suite | A wrong label can leave tests out, or hide a known bug that has been fixed | 7 properties |
+| **SEC-04:** places where harmful input is proven to be handled as plain text | Text typed by one person could run as a command or script | 10 places |
 | **TD-06:** scenarios with a test, where the test checks every expected result written in the scenario | A test can pass while ignoring part of what its scenario promises | 57 scenarios |
 
 - **"11 of 16"** means that 11 of the 16 are fully checked, and the other 5 are only partly checked or not checked at all. It doesn't mean that 5 tests fail.
@@ -140,3 +141,23 @@ They also found two mistakes in the first version of the improved tests, both fi
 
 - TC-215 still only warns about response time, so TD-06 stays at 54 of 57.
 - The device tests weren't rerun, because no app or device test code changed.
+
+## 3. TC-213 and TC-427 (29 November 2026)
+
+**TC-213 couldn't detect SQL injection.** A SQL injection bug was put into sign-in, in a copy of the app. TC-213, a P0 test, still passed, and so did all 91 non-device baseline tests: its wrong password was refused even though the SQL ran. The app itself isn't vulnerable here. Reading the test hadn't shown this, so SEC-04's baseline is corrected from 3 to 2 of 10.
+
+| Test | Before | Now |
+|---|---|---|
+| TC-213: SQL injection in the sign-in name fails | Checked the 401 status, the message and that no cookie is set | Also checks that the person is still signed out. A second case uses the account's right password, so it signs in if the SQL runs, and the test fails |
+| TC-427: spaces around the sign-in name are ignored | Checked the 200 status and the username | Also checks the cookie, and that the session belongs to that user and opens the regulations |
+
+The non-device suite has 97 passes and 3 expected failures. 9 of the 23 deliberate bugs are caught, as before.
+
+| What was counted | Baseline | Before this fix | After |
+|---|---|---|---|
+| API-01: API test functions that check that the status, headers and body agree | 20 of 35 | 25 of 35 | 26 of 35 |
+| API-03: actions where a test proves what changed and what didn't | 8 of 16 | 11 of 16 | 13 of 16 |
+| SEC-01: sign-in and password protections that a test fully proves | 2 of 12 | 6 of 12 | 7 of 12 |
+| SEC-04: places where harmful input is proven to be handled as plain text | 2 of 10, corrected from 3 | 2 of 10 | 3 of 10 |
+
+`extra_sign_in.py` now has 10 extra bugs: the 8 above, SQL injection, and a problem with spaces around the username. Run against the seven sign-in tests, the originals caught 1 (through TC-213's cookie check) and the improved ones caught all 10. The bugs were chosen after seeing the tests, so they aren't a fair sample.

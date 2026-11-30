@@ -1,4 +1,4 @@
-"""Extra bugs aimed at the new checks in TC-003, 125, 215, 301 and 406, chosen after those checks were written.
+"""Extra bugs aimed at the new checks in TC-003, 125, 213, 215, 301, 406 and 427, chosen after those checks were written.
 
     .venv/bin/python docs/evidence/bugs/extra_sign_in.py <copy>
 
@@ -13,7 +13,8 @@ from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[3]
 PYTEST = PROJECT / ".venv/bin/pytest"
-TESTS = "tc_003 or tc_125 or tc_215 or tc_301 or tc_406"
+TESTS = "tc_003 or tc_125 or tc_213 or tc_215 or tc_301 or tc_406 or tc_427"
+LOOKUP = "FROM users WHERE username = ? OR email = ?', [$identifier, $identifier]);"
 SUPPLIED = "        $supplied = scrypt_key($password, "
 CHECK = "        if (!$user || !hash_equals($stored, $supplied)) throw"
 INSERT = "        run($db, 'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [hash('sha256', $token), $user['id'], $now"
@@ -40,6 +41,10 @@ def extra_bugs(source):
         "Signing in in capitals creates no session": one(source, INSERT, "        if (strtoupper($identifier) !== $identifier)" + INSERT),
         "Signing in sets no cookie": one(source, COOKIE, COOKIE.replace("        set_session_cookie($token);\n", "")),
         "The password's letter case doesn't matter": one(source, SUPPLIED, SUPPLIED.replace("$password", "strtolower($password)")),
+        "SQL typed as the username is run": one(source, LOOKUP,
+            "FROM users WHERE username = \\'' . $identifier . '\\' OR email = \\'' . $identifier . '\\'', []);"),
+        "Signing in with spaces around the username creates no session":
+            one(source, INSERT, "        if (($body['username'] ?? '') === $identifier)" + INSERT),
         "NOT A BUG: the known bug is fixed": one(source, SUPPLIED, "        if ($password === '') throw new HttpError(401, 'Username or password is incorrect.');\n" + SUPPLIED),
     }
 
