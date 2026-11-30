@@ -200,3 +200,18 @@ All eight predictions were right. Except for SEC-03-1 and SEC-04-1, which were r
 **SEC-03 corrected:** "The server's own files are never sent to a visitor" was scored "Meets" at baseline, but TC-221 missed the `.sqlite` bug.
 
 TC-221's `/data/part91.sqlite` and `/.git/config` cases prove nothing where those files don't exist. They were kept for copies that have them.
+
+## Result on `main` after the first four improvements
+
+Run on `main` (commit `5edf3ba`) on 29 November 2026 at 22:28, with the device tests.
+
+| Tests | Passed | Failed as expected | Failed | Time |
+|---|---|---|---|---|
+| API tests | 80 of 83 | 3 | 0 | 5.2 s |
+| Component tests | 19 of 19 | 0 | 0 | 5.1 s |
+| E2E tests | 5 of 5 | 0 | 0 | 1.8 s |
+| Android device test (TC-023) | 1 of 1 | 0 | 0 | 51.7 s |
+| iOS device test (TC-022) | 1 of 1 | 0 | 0 | 45.4 s |
+| **All pytest tests** | **106 of 109** | **3** | **0** | **109.4 s** |
+
+The 3 expected failures are TC-301's empty, missing and non-text passwords. The 6 Flutter unit tests, Ruff and the Flutter analysis also passed. The Locust load tests weren't run.
