@@ -1,11 +1,10 @@
 import pytest
 
+from tests.support.messages import BAD_CREDENTIALS, SIGN_IN_REQUIRED
 from tests.support.users import DEFAULT_PASSWORD, sign_in
 
 NEW_PASSWORD = "a brand new long passphrase"
 REGULATIONS = "/api/regulations?part=91"
-SIGN_IN_REQUIRED = {"error": "Sign in required."}
-BAD_CREDENTIALS = {"error": "Username or password is incorrect."}
 
 
 @pytest.fixture
