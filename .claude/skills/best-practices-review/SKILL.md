@@ -76,10 +76,16 @@ Check the baseline's "not addressed" and "needs improving" items one by one too:
 - Mobile: emulation tests, API tests of the app protocol, device tests; whether Android is covered.
 - New tests repeated 3 times; control assertions present.
 
+**Test quality standard** (`docs/test-quality-standard.md`)
+- Tests follow the rules written in full. Cite the recorded scores; don't rescore here (use `improve-tests`).
+- Scores match `docs/evidence/improvements.md`, and every correction has a note.
+- New or changed tests were shown to catch a deliberate bug. The caveat that the bugs aren't a general detection rate is stated wherever their number appears.
+- Rules not yet written in full or not measured are named.
+
 **Quality assurance and ISTQB**
 - Scenarios with TC id, category, priority, steps, expected results and business rule; all P0 scenarios automated.
 - Traceability: every `test_tc_*` id exists in `docs/test-scenarios.md`, and the strategy's test layout matches the real files.
-- Known bugs tracked (GitHub Issues and `xfail(strict=True)` tests).
+- Known bugs tracked (GitHub Issues and expected-failure tests, with `xfail_strict` in `pytest.ini`).
 - The docs match reality: compare `docs/test-strategy.md` (Open Questions, Prerequisites), `CLAUDE.md`, `README.md`, the `playwright-best-practices` skill and the latest `progress_reports/` file against the code.
 - CI runs the tests on pull requests (`.github/workflows/`); `main` is protected; recent merges went through pull requests (`git log --merges --oneline -10`).
 - Test techniques visible in the scenarios: equivalence partitioning, boundary values, decision tables, state transitions, error guessing.
