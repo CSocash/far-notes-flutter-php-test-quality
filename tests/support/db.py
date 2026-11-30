@@ -1,4 +1,4 @@
-"""Direct access to the TEST database (.test-data/), for setup the API can't do.
+"""Direct access to the TEST database (.test-data/), for setup and checks the API can't do.
 
 Never point this at data/part91.sqlite. The server keeps running while tests write here; SQLite (WAL mode)
 handles the two connections."""
@@ -40,3 +40,10 @@ class ScratchDatabase:
                 (hashlib.sha256(token.encode()).hexdigest(), user_id, int(time.time() * 1000) + expires_in_ms),
             )
         return token
+
+    def has_only_reset_token(self, username, token):
+        """True when this token's link is the only one the user has. The API never lists reset links."""
+        with closing(self._connect()) as connection:
+            rows = connection.execute("SELECT token_hash FROM password_resets WHERE user_id = ?",
+                                      (self.user_id(username),)).fetchall()
+        return [row["token_hash"] for row in rows] == [hashlib.sha256(token.encode()).hexdigest()]

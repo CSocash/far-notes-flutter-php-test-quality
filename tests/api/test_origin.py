@@ -3,20 +3,21 @@
 import pytest
 
 from tests.support.regulations import create_section, find_section, find_subsection, get_sections
-from tests.support.users import unique_id
+from tests.support.users import sign_in, unique_id
 
 EVIL = {"Origin": "http://evil.example"}
 ORIGIN_REJECTED = {"error": "Request origin is not allowed."}
+NEW_PASSWORD = "a brand new long password"
 
 
 # Each case: (send the cross-origin request, then prove it had no effect).
 # Bodies are otherwise valid, so the 403 can only come from the Origin check.
-def _login(api, user):
+def _login(api, user, test_db):
     res = api.post("/api/auth/login", headers=EVIL, data={"username": user["username"], "password": user["password"]})
     return res, lambda: "set-cookie" not in res.headers
 
 
-def _register(api, user):
+def _register(api, user, test_db):
     uid = unique_id()
     data = {"username": f"evil_{uid}", "email": f"evil_{uid}@test.com", "password": "correct horse battery staple"}
     res = api.post("/api/auth/register", headers=EVIL, data=data)
@@ -24,34 +25,56 @@ def _register(api, user):
     return res, lambda: api.post("/api/auth/login", data={"username": data["username"], "password": data["password"]}).status == 401
 
 
-def _logout(api, user):
+def _logout(api, user, test_db):
     res = api.post("/api/auth/logout", headers=EVIL)
     return res, lambda: api.get("/api/regulations?part=91").status == 200   # session still valid
 
 
-def _forgot_password(api, user):
+def _forgot_password(api, user, test_db):
+    token = test_db.seed_reset_token(user["username"])
     res = api.post("/api/auth/forgot-password", headers=EVIL, data={"email": user["email"]})
-    return res, lambda: True   # its only effect is a console line, so the 403 is the whole check
+
+    def had_no_effect():
+        assert test_db.has_only_reset_token(user["username"], token), "the user's reset links changed"
+        assert _reset(api, token, NEW_PASSWORD).status == 200, "the existing reset link stopped working"
+        return True
+
+    return res, had_no_effect
 
 
-def _reset_password(api, user):
-    res = api.post("/api/auth/reset-password", headers=EVIL, data={"token": "a" * 64, "password": "a brand new long password"})
-    return res, lambda: True
+def _reset_password(api, user, test_db):
+    token = test_db.seed_reset_token(user["username"])   # a real link, so only the Origin check can refuse it
+    res = _reset(api, token, NEW_PASSWORD, headers=EVIL)
+
+    def had_no_effect():
+        # The session first (signing in below replaces it), and the link last (using it changes the password).
+        assert api.get("/api/regulations?part=91").status == 200, "the user was signed out"
+        new = api.post("/api/auth/login", data={"username": user["username"], "password": NEW_PASSWORD})
+        assert new.status == 401, "the password was changed"
+        sign_in(api, user["username"], user["password"])
+        assert _reset(api, token, NEW_PASSWORD).status == 200, "the reset link was used up"
+        return True
+
+    return res, had_no_effect
 
 
-def _create_section(api, user):
+def _reset(api, token, password, **options):
+    return api.post("/api/auth/reset-password", data={"token": token, "password": password}, **options)
+
+
+def _create_section(api, user, test_db):
     before = len(get_sections(api, "91"))
     res = api.post("/api/regulations?part=91", headers=EVIL, data={})
     return res, lambda: len(get_sections(api, "91")) == before
 
 
-def _patch_section(api, user):
+def _patch_section(api, user, test_db):
     section = create_section(api, "91", "91.999 — Origin test")
     res = api.patch(f"/api/regulations/{section['id']}?part=91", headers=EVIL, data={"regulation": "pwned"})
     return res, lambda: find_section(get_sections(api, "91"), "91.999")["regulation"] == "91.999 — Origin test"
 
 
-def _patch_subsection(api, user):
+def _patch_subsection(api, user, test_db):
     item = find_subsection(get_sections(api, "91"), "91.103(a)")
     res = api.patch(f"/api/subsections/{item['id']}?part=91", headers=EVIL, data={"covered": True, "notes": "pwned"})
     def after():
@@ -74,8 +97,8 @@ CASES = {
 
 @pytest.mark.smoke
 @pytest.mark.parametrize("endpoint", CASES)
-def test_tc_206_cross_origin_writes_are_blocked(api, fresh_user, endpoint):
-    res, had_no_effect = CASES[endpoint](api, fresh_user)
+def test_tc_206_cross_origin_writes_are_blocked(api, fresh_user, test_db, endpoint):
+    res, had_no_effect = CASES[endpoint](api, fresh_user, test_db)
 
     assert res.status == 403
     assert res.json() == ORIGIN_REJECTED
