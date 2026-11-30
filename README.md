@@ -4,6 +4,19 @@
 
 This project shows how an existing test suite can be made better. It starts from an unchanged copy of [far-notes-flutter-php](https://github.com/CSocash/far-notes-flutter-php) at commit `aae432e`, tagged `baseline`. Each later change improves the tests. To see every test change since the baseline, run `git diff baseline main -- tests`.
 
+**Start with the [case study](docs/evidence/case-study.md).** All 93 original test cases passed. When 23 bugs were put into copies of the app, one at a time, the 91 that don't need a device caught 3. After the improvements so far, the suite catches 21. This isn't a general detection rate, because most of the bugs were chosen at weak spots already suspected.
+
+| To see | Read |
+|---|---|
+| The results on one page | [Case study](docs/evidence/case-study.md) |
+| The rules for a good test, and every score before and now | [Test quality standard](docs/test-quality-standard.md#scores-so-far) |
+| What each test checked before and checks now, with the predictions that were wrong | [Test improvements](docs/evidence/improvements.md) |
+| The assessment made before anything changed | [Baseline assessment](docs/evidence/baseline-assessment.md) |
+| The planted bugs, the scripts that run them and the raw results | [Bugs](docs/evidence/bugs) |
+| How AI was directed | [The `improve-tests` skill](.claude/skills/improve-tests/SKILL.md) and [`CLAUDE.md`](CLAUDE.md) |
+
+The tests were improved with Claude Code. A person set the direction, and agreed the rules and results. The case study says who did what, and where AI was wrong.
+
 ## About the app
 
 A personal study tracker for commonly studied FAA Part 91 and Part 61 regulations. Create an account or sign in to access a private study list, then select a part from the dropdown to switch lists. Each account has its own progress, dates, notes, and regulation sections. Regulations are grouped by section, with coverage tracked separately for each lettered subsection. Sections without lettered subsections remain trackable as a single item.
