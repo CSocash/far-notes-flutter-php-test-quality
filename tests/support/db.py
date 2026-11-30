@@ -12,6 +12,10 @@ from contextlib import closing
 RESET_MAX_AGE_MS = 30 * 60 * 1000
 
 
+def hash_of(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
 class ScratchDatabase:
     def __init__(self, path):
         assert path.parent.name == ".test-data", f"Refusing to touch a non-test database: {path}"
@@ -37,7 +41,7 @@ class ScratchDatabase:
             connection.execute("DELETE FROM password_resets WHERE user_id = ?", (user_id,))
             connection.execute(
                 "INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
-                (hashlib.sha256(token.encode()).hexdigest(), user_id, int(time.time() * 1000) + expires_in_ms),
+                (hash_of(token), user_id, int(time.time() * 1000) + expires_in_ms),
             )
         return token
 
@@ -46,4 +50,27 @@ class ScratchDatabase:
         with closing(self._connect()) as connection:
             rows = connection.execute("SELECT token_hash FROM password_resets WHERE user_id = ?",
                                       (self.user_id(username),)).fetchall()
-        return [row["token_hash"] for row in rows] == [hashlib.sha256(token.encode()).hexdigest()]
+        return [row["token_hash"] for row in rows] == [hash_of(token)]
+
+    def reset_links(self, username):
+        """The user's reset links: the hash of each token, and when it expires in epoch milliseconds."""
+        with closing(self._connect()) as connection:
+            rows = connection.execute("SELECT token_hash, expires_at FROM password_resets WHERE user_id = ?",
+                                      (self.user_id(username),)).fetchall()
+        return {row["token_hash"]: row["expires_at"] for row in rows}
+
+    def count_reset_links(self):
+        with closing(self._connect()) as connection:
+            return connection.execute("SELECT COUNT(*) FROM password_resets").fetchone()[0]
+
+    def session_expiry(self, token):
+        """When this session expires in epoch milliseconds, or None when it doesn't exist."""
+        with closing(self._connect()) as connection:
+            row = connection.execute("SELECT expires_at FROM sessions WHERE token_hash = ?", (hash_of(token),)).fetchone()
+        return row and row["expires_at"]
+
+    def set_session_expiry(self, token, expires_in_ms):
+        with closing(self._connect()) as connection, connection:
+            changed = connection.execute("UPDATE sessions SET expires_at = ? WHERE token_hash = ?",
+                                         (int(time.time() * 1000) + expires_in_ms, hash_of(token))).rowcount
+        assert changed == 1, "No such session in the test database"

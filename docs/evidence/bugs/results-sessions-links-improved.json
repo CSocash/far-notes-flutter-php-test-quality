@@ -1,0 +1,203 @@
+[
+  {
+    "bug": "none",
+    "failed_tests": [],
+    "summary": "128 passed, 2 deselected, 3 xfailed, 1 warning in 16.25s"
+  },
+  {
+    "bug": "SEC-02-1",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_225_an_expired_session_counts_as_signed_out",
+      "tests/api/test_access_control.py::test_tc_225_an_expired_session_is_sent_to_sign_in"
+    ],
+    "summary": "9 failed, 119 passed, 2 deselected, 3 xfailed, 1 warning in 15.98s"
+  },
+  {
+    "bug": "TD-02-2",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_235_an_expired_reset_link_is_refused"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 15.92s"
+  },
+  {
+    "bug": "TD-04-1",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_128_a_reset_link_works_only_once"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 16.15s"
+  },
+  {
+    "bug": "TD-05-1",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_127_a_new_reset_request_cancels_the_previous_link"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 15.84s"
+  },
+  {
+    "bug": "SEC-01-2",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_130_forgot_password_gives_the_same_response_for_unknown_emails",
+      "tests/e2e/test_forgot_password.py::test_tc_130_the_forgot_password_page_says_the_same_for_unknown_emails"
+    ],
+    "summary": "2 failed, 126 passed, 2 deselected, 3 xfailed, 1 warning in 21.47s"
+  },
+  {
+    "bug": "SEC-03-2",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_223_extra_fields_on_a_subsection_are_ignored"
+    ],
+    "summary": "2 failed, 126 passed, 2 deselected, 3 xfailed, 1 warning in 16.11s"
+  },
+  {
+    "bug": "TC-225 new 1: an expired app token still works",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_225_an_expired_session_counts_as_signed_out"
+    ],
+    "summary": "4 failed, 124 passed, 2 deselected, 3 xfailed, 1 warning in 16.01s"
+  },
+  {
+    "bug": "TC-225 new 2: an expired session can't read, but can save",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_225_an_expired_session_counts_as_signed_out"
+    ],
+    "summary": "6 failed, 122 passed, 2 deselected, 3 xfailed, 1 warning in 15.96s"
+  },
+  {
+    "bug": "TC-225 new 3: sessions are stored to last 70 days",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_225_a_session_is_stored_to_last_7_days"
+    ],
+    "summary": "2 failed, 126 passed, 2 deselected, 3 xfailed, 1 warning in 16.21s"
+  },
+  {
+    "bug": "TC-225 new 4: finding one expired session signs the person out everywhere",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_225_an_expired_session_counts_as_signed_out"
+    ],
+    "summary": "8 failed, 120 passed, 2 deselected, 3 xfailed, 1 warning in 16.23s"
+  },
+  {
+    "bug": "TC-235 new 1: a reset link lasts 24 hours",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_235_a_reset_link_is_stored_to_last_30_minutes"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 16.48s"
+  },
+  {
+    "bug": "TC-235 new 2: an expired link is refused, but the password changes anyway",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_235_an_expired_reset_link_is_refused"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 16.20s"
+  },
+  {
+    "bug": "TC-127 new 1: a new link cancels every user's links",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_127_a_new_reset_request_cancels_the_previous_link"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 16.00s"
+  },
+  {
+    "bug": "TC-130 new 1: the answer for an unknown email has an extra header",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_130_forgot_password_gives_the_same_response_for_unknown_emails"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 16.04s"
+  },
+  {
+    "bug": "TC-223 new 1: a study item's code can be changed",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_223_extra_fields_on_a_subsection_are_ignored"
+    ],
+    "summary": "2 failed, 126 passed, 2 deselected, 3 xfailed, 1 warning in 16.03s"
+  },
+  {
+    "bug": "Control 1: a valid reset link is refused",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_origin.py::test_tc_206_cross_origin_writes_are_blocked",
+      "tests/api/test_password_reset.py::test_tc_126_a_password_reset_signs_the_user_out_everywhere",
+      "tests/api/test_password_reset.py::test_tc_127_a_new_reset_request_cancels_the_previous_link",
+      "tests/api/test_password_reset.py::test_tc_128_a_reset_link_works_only_once",
+      "tests/api/test_password_reset.py::test_tc_235_a_reset_link_with_a_minute_left_works"
+    ],
+    "summary": "6 failed, 122 passed, 2 deselected, 3 xfailed, 1 warning in 15.62s"
+  },
+  {
+    "bug": "Control 2: API-03-1, a reset doesn't save the new password",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_126_a_password_reset_signs_the_user_out_everywhere",
+      "tests/api/test_password_reset.py::test_tc_127_a_new_reset_request_cancels_the_previous_link",
+      "tests/api/test_password_reset.py::test_tc_128_a_reset_link_works_only_once",
+      "tests/api/test_password_reset.py::test_tc_235_a_reset_link_with_a_minute_left_works"
+    ],
+    "summary": "4 failed, 124 passed, 2 deselected, 3 xfailed, 1 warning in 15.77s"
+  }
+]

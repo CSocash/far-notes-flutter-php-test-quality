@@ -1,0 +1,89 @@
+[
+  {
+    "bug": "none",
+    "failed_tests": [],
+    "summary": "128 passed, 2 deselected, 3 xfailed, 1 warning in 16.03s"
+  },
+  {
+    "bug": "Extra 1: an extra field can move a study item to another section",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_223_extra_fields_on_a_subsection_are_ignored"
+    ],
+    "summary": "2 failed, 126 passed, 2 deselected, 3 xfailed, 1 warning in 16.03s"
+  },
+  {
+    "bug": "Extra 2: an expired session still opens the tracker page",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_access_control.py::test_tc_225_an_expired_session_is_sent_to_sign_in"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 16.03s"
+  },
+  {
+    "bug": "Extra 3: an expired reset link is refused, but signs the person out",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_235_an_expired_reset_link_is_refused"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 16.01s"
+  },
+  {
+    "bug": "Extra 4: asking for a link prints an unknown email in the server's output",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_130_forgot_password_gives_the_same_response_for_unknown_emails"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 16.02s"
+  },
+  {
+    "bug": "Extra 5: every use of a session makes it last another 7 days",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "128 passed, 2 deselected, 3 xfailed, 1 warning in 16.08s"
+  },
+  {
+    "bug": "Extra 6: a reset link works for 5 minutes after it expires",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_password_reset.py::test_tc_235_an_expired_reset_link_is_refused"
+    ],
+    "summary": "1 failed, 127 passed, 2 deselected, 3 xfailed, 1 warning in 16.09s"
+  },
+  {
+    "bug": "Extra 7: a session works for 30 seconds after it expires",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "128 passed, 2 deselected, 3 xfailed, 1 warning in 16.07s"
+  },
+  {
+    "bug": "Extra 8: asking for a link takes half a second longer for a known email",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "128 passed, 2 deselected, 3 xfailed, 1 warning in 19.16s"
+  }
+]

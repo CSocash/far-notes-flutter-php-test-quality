@@ -1,0 +1,79 @@
+[
+  {
+    "bug": "none",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.13s"
+  },
+  {
+    "bug": "Extra 1: an extra field can move a study item to another section",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.09s"
+  },
+  {
+    "bug": "Extra 2: an expired session still opens the tracker page",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.18s"
+  },
+  {
+    "bug": "Extra 3: an expired reset link is refused, but signs the person out",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.06s"
+  },
+  {
+    "bug": "Extra 4: asking for a link prints an unknown email in the server's output",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.14s"
+  },
+  {
+    "bug": "Extra 5: every use of a session makes it last another 7 days",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.18s"
+  },
+  {
+    "bug": "Extra 6: a reset link works for 5 minutes after it expires",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.17s"
+  },
+  {
+    "bug": "Extra 7: a session works for 30 seconds after it expires",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.09s"
+  },
+  {
+    "bug": "Extra 8: asking for a link takes half a second longer for a known email",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.06s"
+  }
+]
