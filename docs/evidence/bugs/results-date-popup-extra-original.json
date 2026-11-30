@@ -1,0 +1,72 @@
+[
+  {
+    "bug": "none",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.68s"
+  },
+  {
+    "bug": "Extra 1: daylight saving time is treated as April to October only",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.55s"
+  },
+  {
+    "bug": "Extra 2: today's date is always New York's, wherever the person is",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.59s"
+  },
+  {
+    "bug": "Extra 3: the pop-up shows < as &lt;",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.88s"
+  },
+  {
+    "bug": "Extra 4: only a failed heading save inserts its error as HTML",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.64s"
+  },
+  {
+    "bug": "Extra 5: marking an item covered on the website also changes the next item's note",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.63s"
+  },
+  {
+    "bug": "Extra 6: the date is shown one day early after a reload",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/e2e/test_study_items.py::test_tc_006_marking_a_subsection_covered_persists"
+    ],
+    "summary": "1 failed, 105 passed, 2 deselected, 3 xfailed, 1 warning in 17.94s"
+  },
+  {
+    "bug": "Extra 7: the pop-up cuts the message off after 60 characters",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.60s"
+  }
+]

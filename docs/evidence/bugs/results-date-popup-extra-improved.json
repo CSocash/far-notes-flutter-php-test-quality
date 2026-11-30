@@ -1,0 +1,78 @@
+[
+  {
+    "bug": "none",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.07s"
+  },
+  {
+    "bug": "Extra 1: daylight saving time is treated as April to October only",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.15s"
+  },
+  {
+    "bug": "Extra 2: today's date is always New York's, wherever the person is",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.07s"
+  },
+  {
+    "bug": "Extra 3: the pop-up shows < as &lt;",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/component/test_touch_layout.py::test_tc_525_scrolled_content_never_shows_behind_the_status_bar_or_home_indicator"
+    ],
+    "summary": "1 failed, 106 passed, 2 deselected, 3 xfailed, 1 warning in 18.03s"
+  },
+  {
+    "bug": "Extra 4: only a failed heading save inserts its error as HTML",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "107 passed, 2 deselected, 3 xfailed, 1 warning in 13.22s"
+  },
+  {
+    "bug": "Extra 5: marking an item covered on the website also changes the next item's note",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/e2e/test_study_items.py::test_tc_006_marking_a_subsection_covered_persists"
+    ],
+    "summary": "2 failed, 105 passed, 2 deselected, 3 xfailed, 1 warning in 13.22s"
+  },
+  {
+    "bug": "Extra 6: the date is shown one day early after a reload",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/e2e/test_study_items.py::test_tc_006_marking_a_subsection_covered_persists"
+    ],
+    "summary": "2 failed, 105 passed, 2 deselected, 3 xfailed, 1 warning in 23.80s"
+  },
+  {
+    "bug": "Extra 7: the pop-up cuts the message off after 60 characters",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed / caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/component/test_touch_layout.py::test_tc_525_scrolled_content_never_shows_behind_the_status_bar_or_home_indicator"
+    ],
+    "summary": "1 failed, 106 passed, 2 deselected, 3 xfailed, 1 warning in 17.91s"
+  }
+]

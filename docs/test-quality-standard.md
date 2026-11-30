@@ -122,7 +122,7 @@ Each bug was chosen, with the expected result, before any test was improved. It 
 - **Result:** of the first 22 bugs, the baseline missed 19 and caught 3. The expectation was right for 21 of them: 19 misses and 2 controls caught. It was wrong for TD-03-1, which was expected to be missed. TD-03-2, a narrower bug added because of that, was also missed, making 20 missed and 3 caught out of 23.
 - **This isn't a general detection rate.** Most bugs were chosen at weak spots already found by reading, so the share caught says how well the weak spots were predicted, not how good the suite is.
 - **"Missed"** in the tables below means that all 91 tests passed with the bug in place.
-- **After:** results in the "After" columns marked "so far" are from 29 and 30 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught), then TC-213 and TC-427 (still 9 of 23), then TC-204 and TC-221 (11 of 23), then TC-118 and TC-230 on 30 November (13 of 23). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
+- **After:** results in the "After" columns marked "so far" are from 29 and 30 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught), then TC-213 and TC-427 (still 9 of 23), then TC-204 and TC-221 (11 of 23), then TC-118 and TC-230 on 30 November (13 of 23), then TC-006 and TC-525 (15 of 23). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
 - **Files:** `docs/evidence/bugs/` holds each bug as a patch, the results, and `run_bugs.py`, which repeats the runs. The CODE faults were run by hand, so they have no patches.
 
 ### TD-01: Partitions
@@ -158,8 +158,8 @@ Choose a value that would give a **different result** if the app treated its gro
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Inputs that meet it** | **2 of 13** | **3 of 13** so far |
 | … partly meet / don't meet | 2 / 9 | 1 / 9 so far |
-| **Groups tested** | 22 of 49 | 23 of 49 so far |
-| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
+| **Groups tested** | 22 of 49 | 24 of 49 so far |
+| **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -221,7 +221,7 @@ TC-006 uses 1 June at noon in New York, when the local and UTC dates match. On 2
 | 1 Jun, 23:30 (DST) | 2026-06-01 | Caught | Missed | Missed |
 | 15 Jan, 23:30 (standard) | 2026-01-15 | Caught | Missed | Caught |
 
-The app's own function gave the right date each time. 1 June at 00:30 and 15 January at 23:30 together catch all three.
+The app's own function gave the right date each time. 1 June at 00:30 and 15 January at 23:30 together catch all three. TC-006 has used those two moments instead of noon since 30 November 2026.
 
 ### TD-02: Boundaries
 
@@ -1029,9 +1029,9 @@ A good injection test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Places that meet it** | **2 of 10** (corrected from 3, below) | **4 of 10** so far |
-| … partly meet / don't meet | 2 / 6 | 1 / 5 so far |
-| **Deliberate bugs caught** | 1 of 3 | 2 of 3 so far |
+| **Places that meet it** | **2 of 10** (corrected from 3, below) | **5 of 10** so far |
+| … partly meet / don't meet | 2 / 6 | 1 / 4 so far |
+| **Deliberate bugs caught** | 1 of 3 | 3 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 

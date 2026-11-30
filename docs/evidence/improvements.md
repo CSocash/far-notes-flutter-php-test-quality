@@ -291,3 +291,68 @@ The files are `extra_saves.py`, `results-saves-*.json` and `results-after-tc-118
 
 - A bearer token with no `Origin` header, which is what the Flutter app sends, is planned for TC-207.
 - The fields of five other kinds of response (API-02), and the content type of other JSON responses.
+
+## 6. TC-006 and TC-525 (30 November 2026)
+
+The bugs and predictions were written down first, then run against the original tests before any test was changed.
+
+| Test | Before | Now |
+|---|---|---|
+| TC-525: nothing shows behind the iPhone status bar or home indicator | Checked the layout, and that a pop-up with an ordinary error message appears above the home indicator | Also checks that an error containing HTML is shown exactly as text, creates no image and runs no script. All the layout checks stay |
+| TC-006: marking an item covered is saved | Checked the label, date and counts before and after a reload, at noon in New York | Runs at 00:30 in daylight saving time and at 23:30 in standard time, instead of noon. Also checks that the item's note stays, and through the API that nothing else in the list changes |
+
+The scenarios were updated to match. The plan step of the `improve-tests` skill now compares the planned checks with everything each rule asks for. The non-device suite has 107 passes and 3 expected failures. The device tests weren't run.
+
+### Deliberate bugs
+
+| When | Caught | Missed |
+|---|---|---|
+| Baseline | 3 of 23 | 20 of 23 |
+| Before improving TC-006 and TC-525 | 13 of 23 | 10 of 23 |
+| After improving TC-006 and TC-525 | 15 of 23 | 8 of 23 |
+
+All 23 were rerun. The 8 still missed need new tests. The other bugs below are reported separately. Each was run against the whole suite, without the device tests.
+
+| Bug | Predicted for the original tests | Original tests | Improved tests |
+|---|---|---|---|
+| SEC-04-2: the pop-up message is inserted as HTML | Missed | Missed | Caught by TC-525 |
+| TD-01-1: today's date comes from UTC | Missed | Missed | Caught by TC-006, in standard time |
+| New 1: today's date always uses standard time (UTC−5) | Missed | Missed | Caught by TC-006, in daylight saving time |
+| New 2: today's date always uses daylight saving time (UTC−4) | Missed | Missed | Caught by TC-006, in standard time |
+| New 3: the page shows the local date but saves the UTC date | Missed | Missed | Caught by TC-006, in standard time |
+| New 4: marking an item covered on the website erases its note | Missed | Missed | Caught by both TC-006 cases |
+| New 5: the pop-up removes HTML tags instead of showing them as text | Missed | Missed | Caught by TC-525 |
+| Control 1: the pop-up leaves out the server's error message | Caught by TC-525 | Caught by TC-525 | Caught by TC-525 |
+| Control 2: the server ignores the date when the website saves | Caught by TC-006 and TC-230 | Caught by TC-006 and TC-230 | Caught by TC-006 and TC-230 |
+| Control 3: the pop-up is drawn under the home indicator | Caught by TC-525 | Caught by TC-525 | Caught by TC-525 |
+
+All 10 predictions were right. Most of these bugs were chosen at weak spots, so none of this is a general detection rate.
+
+### Extra bugs
+
+Chosen after the new checks were written, with predictions for both the original and the improved tests. All seven predictions were right.
+
+| Extra bug | Original tests | Improved tests |
+|---|---|---|
+| 1: daylight saving time is treated as April to October only | Missed | **Still missed.** It needs a date just after the clocks change, which is left to TC-431 |
+| 2: today's date is always New York's, wherever the person is | Missed | **Still missed.** It needs another time zone, which is left to TC-417 and TC-431 |
+| 3: the pop-up shows `<` as `&lt;` | Missed | Caught by TC-525 |
+| 4: only a failed heading save inserts its error as HTML | Missed | **Still missed.** TC-525 fails a study item save only. Today every error uses the same pop-up function |
+| 5: marking an item covered on the website also changes the next item's note | Missed | Caught by TC-006 |
+| 6: the date is shown one day early after a reload | Caught by TC-006 | Caught by TC-006 |
+| 7: the pop-up cuts the message off after 60 characters | Missed | Caught by TC-525 |
+
+TC-006 first checked the list right after the save, so catching Extra 5 could have depended on timing. The check was moved to the end and every bug was rerun, with the same results.
+
+### Scores
+
+| What was counted | Baseline | Before this fix | After |
+|---|---|---|---|
+| Deliberate bugs that made at least one non-device test fail | 3 of 23 | 13 of 23 | 15 of 23 |
+| SEC-04: places where harmful input is proven to be handled safely | 2 of 10, corrected from 3 | 4 of 10 | 5 of 10 |
+| TD-01: groups of input values tested | 22 of 49 | 23 of 49 | 24 of 49 |
+| TD-01: inputs where every group of values is tested | 2 of 13 | 3 of 13 | 3 of 13, because a time zone without daylight saving time remains |
+
+No baseline score needed correcting. Other rules weren't rescored.
+
+The files are `extra_date_popup.py`, `results-date-popup-*.json` and `results-after-tc-006-and-525.json`, in `docs/evidence/bugs/`. In the last one, "expected" is the expectation for the baseline. In `results-date-popup-original.json` and `results-date-popup-improved.json`, it is the prediction for the original tests.

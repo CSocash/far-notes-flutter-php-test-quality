@@ -1,0 +1,104 @@
+[
+  {
+    "bug": "none",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.66s"
+  },
+  {
+    "bug": "TD-01-1",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.42s"
+  },
+  {
+    "bug": "SEC-04-2",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.43s"
+  },
+  {
+    "bug": "New 1: today's date always uses standard time (UTC-5)",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.36s"
+  },
+  {
+    "bug": "New 2: today's date always uses daylight saving time (UTC-4)",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.44s"
+  },
+  {
+    "bug": "New 3: the page shows the local date but saves the UTC date",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.47s"
+  },
+  {
+    "bug": "New 4: marking an item covered on the website erases its note",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.53s"
+  },
+  {
+    "bug": "New 5: the pop-up removes HTML tags instead of showing them as text",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "missed",
+    "result": "missed",
+    "failed_tests": [],
+    "summary": "106 passed, 2 deselected, 3 xfailed, 1 warning in 12.45s"
+  },
+  {
+    "bug": "Control 1: the pop-up leaves out the server's error message",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/component/test_touch_layout.py::test_tc_525_scrolled_content_never_shows_behind_the_status_bar_or_home_indicator"
+    ],
+    "summary": "1 failed, 105 passed, 2 deselected, 3 xfailed, 1 warning in 17.36s"
+  },
+  {
+    "bug": "Control 2: the server ignores the date when the website saves",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/api/test_mobile_clients.py::test_tc_230_the_app_can_write_with_a_bearer_token_but_other_origins_cannot",
+      "tests/e2e/test_study_items.py::test_tc_006_marking_a_subsection_covered_persists"
+    ],
+    "summary": "4 failed, 102 passed, 2 deselected, 3 xfailed, 1 warning in 17.76s"
+  },
+  {
+    "bug": "Control 3: the pop-up is drawn under the home indicator",
+    "probe_without_bug": false,
+    "probe_with_bug": true,
+    "expected": "caught",
+    "result": "caught",
+    "failed_tests": [
+      "tests/component/test_touch_layout.py::test_tc_525_scrolled_content_never_shows_behind_the_status_bar_or_home_indicator"
+    ],
+    "summary": "1 failed, 105 passed, 2 deselected, 3 xfailed, 1 warning in 12.59s"
+  }
+]

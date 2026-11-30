@@ -26,6 +26,7 @@ Make existing tests check more, and show evidence that they do. A test is **impr
 
 - Choose a small group of tests. Read each test, its scenario and the rules that apply.
 - List what each test checks, what it misses, and which bug would slip through.
+- **Compare the planned checks with everything each rule asks for**, line by line, and say which are left out and why. Without this step, the first improved TC-230 ignored other users, which API-03 requires.
 - Write down the bugs, and whether each will be caught or missed, **before running anything**.
 - Give the plan to the user, and wait.
 

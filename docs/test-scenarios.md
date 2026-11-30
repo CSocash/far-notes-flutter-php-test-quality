@@ -109,8 +109,8 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 ### TC-006: Marking a subsection covered persists
 **Category**: Happy Path
 **Priority**: P1
-**Preconditions**: A fresh user, signed in, on Part 91.
-**Steps**:
+**Preconditions**: A fresh user, signed in, on Part 91. 91.103(a) has a note. The browser is in the time zone `America/New_York`.
+**Steps**: Do these with the clock at 1 Jun 2026, 00:30 (daylight saving time), and separately at 15 Jan 2026, 23:30 (standard time):
 1. Check "Mark 91.103(a) as covered".
 2. Wait for `PATCH /api/subsections/:id?part=91` to return 200.
 3. Reload the page.
@@ -118,9 +118,11 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Expected Results**:
 - Before the reload:
   - The label shows "Yes".
-  - "Date covered for 91.103(a)" shows today's local date.
+  - "Date covered for 91.103(a)" shows today's local date, 2026-06-01 or 2026-01-15.
   - Covered = 1 and To go = 246.
+  - The note is unchanged.
 - After the reload, the same values are shown.
+- Through the API, 91.103(a)'s covered mark and date have changed, and nothing else in the list has.
 
 **Business Rule**: business-rules.md › Checking Covered sets the date to today
 **Suggested Layer**: E2E
@@ -2549,10 +2551,11 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Steps**:
 1. Open the tracker.
 2. Scroll down so the study list passes under the top of the screen.
-3. Mark an item covered while the save fails (stubbed 500), so a toast appears.
+3. Mark an item covered while the save fails (stubbed 500, with the error `<img src=x onerror="window.__xss=1">Disk full`), so a toast appears.
 
 **Expected Results**:
 - Across the screen's width, the top 62px and the bottom 34px are covered by the page background, not by any text or control.
+- The toast shows "Could not save study item: " and then the error exactly as sent, as text. No `img` element is created, and `window.__xss` is undefined.
 - The toast appears above the bottom safe area, not under the home indicator.
 - On a desktop, the covers are 0px tall.
 
