@@ -16,6 +16,7 @@ The scores count how much of what each rule asks for the tests really check.
 | **API-01:** original API test functions that check that the status, headers and body agree | A test that checks only the status can miss a wrong message or an unwanted cookie | 35 test functions |
 | **API-04:** error responses that a test fully checks | An error could show the wrong message, or reveal private details | 28 error responses |
 | **TD-01:** inputs where every group of values is tested | A whole kind of input, such as an empty password, can go untested | 13 inputs |
+| **API-02:** kinds of response whose fields and types are fully checked | A response could reveal private data, or send a value that the app can't read | 13 kinds of response |
 | **CODE-03:** properties of test labels that are right across the suite | A wrong label can leave tests out, or hide a known bug that has been fixed | 7 properties |
 | **SEC-04:** places where harmful input is proven to be handled as plain text | Text typed by one person could run as a command or script | 10 places |
 | **TD-03:** decisions where every combination that matters is tested | A combination no test tries can behave wrongly unnoticed | 7 decisions |
@@ -215,3 +216,78 @@ Run on `main` (commit `5edf3ba`) on 29 November 2026 at 22:28, with the device t
 | **All pytest tests** | **106 of 109** | **3** | **0** | **109.4 s** |
 
 The 3 expected failures are TC-301's empty, missing and non-text passwords. The 6 Flutter unit tests, Ruff and the Flutter analysis also passed. The Locust load tests weren't run.
+
+## 5. TC-118 and TC-230 (30 November 2026)
+
+The bugs and predictions were written down first, then run against the original tests before any test was changed. This was the first use of the `improve-tests` skill.
+
+| Test | Before | Now |
+|---|---|---|
+| TC-118: progress is tracked separately for each part | Checked how many items are covered in Part 61 and Part 91 | Also checks that nothing else changes in either list, and that every section and study item in `GET /api/regulations?part=` has exactly the documented fields and types, as JSON |
+| TC-230: the app can write with a bearer token, but other websites can't | Saved a note, and checked that it stayed after another website was refused | Saves `covered`, `date` and `notes` alone, in three cases. Checks the whole response, the rest of the list and another user's list. The other website tries to change all three fields, and nothing in the user's list may change |
+
+The scenarios were updated first, and the shared check is `tests/support/shapes.py`. The non-device suite has 106 passes and 3 expected failures. The device tests weren't rerun.
+
+The website and the Flutter app always send all three fields together, so today's screens wouldn't show a bug that erases a field. The API documents each field as optional, so the rule still needs a test.
+
+### Deliberate bugs
+
+| When | Caught | Missed |
+|---|---|---|
+| Baseline | 3 of 23 | 20 of 23 |
+| Before improving TC-118 and TC-230 | 11 of 23 | 12 of 23 |
+| After improving TC-118 and TC-230 | 13 of 23 | 10 of 23 |
+
+All 23 were rerun. The other bugs below are reported separately. Each was run against the whole suite, without the device tests.
+
+| Bug | Predicted for the original tests | Original tests | Improved tests |
+|---|---|---|---|
+| API-02-1: every section in `GET /api/regulations?part=` includes `user_id` | Missed | Missed | Caught by TC-118 and TC-230 |
+| API-03-3: saving a note erases the item's date | Missed | Missed | Caught by TC-230 |
+| New 1: saving the covered mark erases the item's note | Missed | Missed | Caught by TC-230 |
+| New 2: saving the date clears the covered mark | Missed | Missed | Caught by TC-230 |
+| New 3: saving an item in Part 61 also changes a date in Part 91 | Missed | Missed | Caught by TC-118 |
+| New 4: a save from another website is refused, but still changes the item's date | Missed | Missed | Caught by TC-230 |
+| New 5: each study item in `GET /api/regulations?part=` includes `user_id` | Missed | Missed | Caught by TC-118 and TC-230 |
+| New 6: an empty date is sent as `null`, which the Flutter app can't read | Missed | Missed | Caught by TC-118 and TC-230 |
+| New 7: the response to `PATCH /api/subsections/:id?part=` leaves out `title` | Missed | Missed | Caught by TC-230 |
+| New 8: `GET /api/regulations?part=` is labelled as HTML instead of JSON | Missed | Missed | Caught by TC-118 and TC-230 |
+| Control 1: covering an item in Part 61 also covers one in Part 91 | Caught | Caught by TC-118 | Caught by TC-118 |
+| Control 2: `covered` is sent as 1 or 0 instead of true or false | Caught by TC-118 and TC-131 | Caught by TC-118, TC-131, TC-201, TC-203 and TC-206 | Caught by the same five tests and TC-230 |
+
+All 12 predictions of caught or missed were right. The prediction for control 2 named only two of the five tests that caught it. Most of these bugs were chosen at weak spots, so none of this is a general detection rate.
+
+### Extra bugs
+
+Chosen after the new checks were written, with predictions for both the original and the improved tests.
+
+| Extra bug | Predicted: original / improved | Original tests | Improved tests |
+|---|---|---|---|
+| 1: saving the covered mark also sets the date | Missed / caught | Missed | Caught by TC-118 and TC-230 |
+| 2: covering an item in Part 61 renames another Part 61 section | Missed / caught | Missed | Caught by TC-118 |
+| 3: a save from another website is refused, but covers a different item | Missed / caught | Missed | Caught by TC-230 |
+| 4: the response to saving a date shows the old date | Missed / caught | Missed | Caught by TC-230 |
+| 5: `isLocked` is sent as 1 or 0 | Caught / caught | Caught | Caught |
+| 6: saving a date also changes every other user's item with the same letter | Missed / missed | Missed | **Missed by the first version**, then caught by TC-230 |
+| 7: the last section of every list is left out | Missed / missed, which was wrong | Caught by 7 test functions | Caught by the same 7 test functions |
+| 8: the response to a save is labelled as HTML | Missed / caught | Missed | Caught by TC-230 |
+| 9: unchecking covered isn't saved | Missed / caught | Missed | Caught by TC-230 |
+
+**Extra 6** showed that the first version of TC-230 ignored other users, which API-03 requires. The check was added and every bug was rerun. Because the test was changed after seeing the result, catching Extra 6 isn't independent evidence.
+
+### Scores
+
+| What was counted | Baseline | Before this fix | After |
+|---|---|---|---|
+| Deliberate bugs that made at least one non-device test fail | 3 of 23 | 11 of 23 | 13 of 23 |
+| API-03: actions where a test proves what changed and what didn't | 8 of 16 | 13 of 16 | 14 of 16 |
+| API-02: kinds of response whose fields and types are fully checked | 6 of 13 | 6 of 13 | 8 of 13 |
+
+No baseline score needed correcting. Other rules weren't rescored.
+
+The files are `extra_saves.py`, `results-saves-*.json` and `results-after-tc-118-and-230.json`, in `docs/evidence/bugs/`. In the last one, "expected" is the expectation for the baseline. In `results-saves-original.json` and `results-saves-improved.json`, it is the prediction for the original tests.
+
+### Left for later
+
+- A bearer token with no `Origin` header, which is what the Flutter app sends, is planned for TC-207.
+- The fields of five other kinds of response (API-02), and the content type of other JSON responses.

@@ -122,7 +122,7 @@ Each bug was chosen, with the expected result, before any test was improved. It 
 - **Result:** of the first 22 bugs, the baseline missed 19 and caught 3. The expectation was right for 21 of them: 19 misses and 2 controls caught. It was wrong for TD-03-1, which was expected to be missed. TD-03-2, a narrower bug added because of that, was also missed, making 20 missed and 3 caught out of 23.
 - **This isn't a general detection rate.** Most bugs were chosen at weak spots already found by reading, so the share caught says how well the weak spots were predicted, not how good the suite is.
 - **"Missed"** in the tables below means that all 91 tests passed with the bug in place.
-- **After:** results in the "After" columns marked "so far" are from 29 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught), then TC-213 and TC-427 (still 9 of 23), then TC-204 and TC-221 (11 of 23). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
+- **After:** results in the "After" columns marked "so far" are from 29 and 30 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught), then TC-213 and TC-427 (still 9 of 23), then TC-204 and TC-221 (11 of 23), then TC-118 and TC-230 on 30 November (13 of 23). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
 - **Files:** `docs/evidence/bugs/` holds each bug as a patch, the results, and `run_bugs.py`, which repeats the runs. The CODE faults were run by hand, so they have no patches.
 
 ### TD-01: Partitions
@@ -634,9 +634,9 @@ The content type is reported on its own row and isn't part of the count.
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Kinds of response that meet it** | **6 of 13** | Not measured yet |
-| … partly meet / don't meet | 4 / 3 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
+| **Kinds of response that meet it** | **6 of 13** | **8 of 13** so far |
+| … partly meet / don't meet | 4 / 3 | 2 / 3 so far |
+| **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -667,7 +667,9 @@ Scored by AI from reading the code and tests at `baseline`. "Passes" and "falls 
 
 The Flutter app reads these types strictly: `null` for `date` or `notes` would make it fail to load the list (`app/lib/core.dart:18`). Only the device tests read real server data through that code.
 
-The same check can be run on the stubs in `tests/mocks/data.py` for UI-04. It's to be written once, in plain Python.
+The same check can be run on the stubs in `tests/mocks/data.py` for UI-04. It's written once, in plain Python (`tests/support/shapes.py`).
+
+**Plan changed 30 November 2026:** the response to changing a study item is checked by TC-230 instead of TC-212, because TC-230 already compares that whole response. The content type is now checked for the list and for a changed study item, but not for other JSON responses.
 
 ### API-03: Prove the side effect
 
@@ -697,9 +699,9 @@ A good side-effect check:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Writes that meet it** | **8 of 16** | **13 of 16** so far |
-| … partly meet / don't meet | 5 / 3 | 2 / 1 so far |
-| **Deliberate bugs caught** | 0 of 3 | 2 of 3 so far |
+| **Writes that meet it** | **8 of 16** | **14 of 16** so far |
+| … partly meet / don't meet | 5 / 3 | 1 / 1 so far |
+| **Deliberate bugs caught** | 0 of 3 | 3 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 

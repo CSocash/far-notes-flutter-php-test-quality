@@ -6,7 +6,9 @@ from tests.support.regulations import (
     find_subsection,
     get_sections,
     patch_subsection,
+    with_item_changed,
 )
+from tests.support.shapes import check_sections, json_of
 
 
 @pytest.mark.smoke
@@ -22,17 +24,21 @@ def test_tc_103_patching_a_locked_heading_returns_403(api):
 
 @pytest.mark.smoke
 def test_tc_118_progress_is_tracked_separately_for_each_part(api):
-    item = find_subsection(get_sections(api, "61"), "61.3(a)")
+    before = {part: get_sections(api, part) for part in ("61", "91")}
+    item = find_subsection(before["61"], "61.3(a)")
+    # Control: a fresh user has nothing covered in either part.
+    assert not any(s["covered"] for sections in before.values() for s in all_subsections(sections))
 
     res = patch_subsection(api, "61", item["id"], covered=True)
     assert res.status == 200
 
-    part_91 = all_subsections(get_sections(api, "91"))
-    assert sum(subsection["covered"] for subsection in part_91) == 0
+    part_91 = json_of(api.get("/api/regulations?part=91"))
+    check_sections(part_91)
+    assert part_91 == before["91"], "covering an item in Part 61 changed Part 91"
 
-    part_61 = get_sections(api, "61")
-    assert sum(subsection["covered"] for subsection in all_subsections(part_61)) == 1
-    assert find_subsection(part_61, "61.3(a)")["covered"] is True
+    part_61 = json_of(api.get("/api/regulations?part=61"))
+    check_sections(part_61)
+    assert part_61 == with_item_changed(before["61"], item["id"], covered=True)
 
 
 @pytest.mark.smoke
