@@ -2,7 +2,7 @@
 
 SQLite schema and data files behind FAR Notes. Part of the `far-notes-domain` skill; see `SKILL.md` for architecture and `api-reference.md` for the endpoints.
 
-The SQLite schema is defined in `server.js`. Foreign keys are enabled, and every child table cascades on delete.
+The SQLite schema is defined in `migrate()` in `backend/database.php`. Foreign keys are enabled, and every child table cascades on delete. `rate_limits` stands alone.
 
 ```
 users 1 ──< regulations 1 ──< regulation_subsections
@@ -48,8 +48,17 @@ users 1 ──< password_resets
 | --- | --- | --- |
 | token_hash | TEXT PK | SHA-256 of the raw token. The raw token exists only in the cookie or the reset link. |
 | user_id | INTEGER FK → users | |
-| expires_at | INTEGER | epoch ms. Sessions last 7 days and resets last 30 minutes. Expired rows are deleted on startup and when they are found during use. |
+| expires_at | INTEGER | epoch ms. Sessions last 7 days and resets last 30 minutes. Expired rows of both kinds are deleted on startup. An expired session is also deleted when it is used, and every sign-in deletes all expired sessions. An expired reset link is refused, but its row stays until startup, a new link for that user, or a completed reset. |
 | created_at | TEXT | timestamp |
+
+**rate_limits**
+| Column | Type | Notes |
+| --- | --- | --- |
+| key | TEXT PK | The endpoint's name and the IP address, such as `login:127.0.0.1`. The names are `login`, `register` and `reset` (forgot password). |
+| count | INTEGER | attempts in the current 15 minutes |
+| reset_at | INTEGER | epoch ms when the count starts again |
+
+Emptied on every server start.
 
 **Subsection catalog** (`regulation-subsections.json`, read-only):
 `{ source, sourceDate: "2026-06-01", parts: { "61": { "61.103": [{ code, title }] }, "91": { ... } } }`. The JSON keys are section numbers. A section with no entry gets the single "Entire section" item.

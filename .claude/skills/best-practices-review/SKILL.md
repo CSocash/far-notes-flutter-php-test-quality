@@ -24,11 +24,13 @@ git log -1 --format='%h %ad' --date=short                     # the commit being
 .venv/bin/pytest --collect-only -q | tail -1                   # total collected (device tests are deselected)
 for m in api component e2e smoke mobile; do echo "$m $(.venv/bin/pytest -m $m --collect-only -q | grep -c '::')"; done
 .venv/bin/pytest --run-device -m device --collect-only -q | grep -c '::'   # device tests (collect only)
-ls tests/unit 2>/dev/null; node --test tests/unit 2>&1 | tail -3          # unit tests, if any exist
+test -d tests/unit && node --test tests/unit                    # JavaScript unit tests, if any exist
+(cd app && flutter analyze && flutter test)                     # the Flutter app (~/development/flutter/bin)
+.venv/bin/ruff check tests                                      # lint
 grep -rn "xfail\|mark.skip\|pytest.skip" tests | grep -v __pycache__      # known bugs and skipped tests
 ```
 
-Scenario coverage, by priority and by category:
+Scenario coverage, by priority and by category (a retired scenario, such as TC-021, has no priority and isn't counted):
 
 ```bash
 python3 - <<'EOF'
@@ -46,7 +48,7 @@ for group in (pri, cat):
 EOF
 ```
 
-Run the device test only if the user asks, or if Appium and the iPhone 17 Simulator are available. Otherwise report it as **not run**.
+Run the device tests (iOS and Android) only if the user asks. Otherwise report them as **not run**.
 
 **Never** run anything against `data/part91.sqlite`, the `VMC43` account, or the dev server on port 3000.
 
@@ -87,19 +89,19 @@ Check the baseline's "not addressed" and "needs improving" items one by one too:
 - Traceability: every `test_tc_*` id exists in `docs/test-scenarios.md`, and the strategy's test layout matches the real files.
 - Known bugs tracked (GitHub Issues and expected-failure tests, with `xfail_strict` in `pytest.ini`).
 - The docs match reality: compare `docs/test-strategy.md` (Open Questions, Prerequisites), `CLAUDE.md`, `README.md`, the `playwright-best-practices` skill and the latest `progress_reports/` file against the code.
-- CI runs the tests on pull requests (`.github/workflows/`); `main` is protected; recent merges went through pull requests (`git log --merges --oneline -10`).
+- CI runs the tests on pull requests (`azure-pipelines.yml`, and whether its agent is running); `main` is protected; recent merges went through pull requests (`git log --merges --oneline -10`).
 - Test techniques visible in the scenarios: equivalence partitioning, boundary values, decision tables, state transitions, error guessing.
 - Entry and exit criteria, completion reports, exploratory testing charters.
 
 **Security** (OWASP Top 10, ASVS, NIST SP 800-63B)
 - Access control scoped by `user_id`; another user's ids return 404; locked headings return 403.
-- scrypt with a per-user salt; tokens hashed with SHA-256; `timingSafeEqual`; a dummy scrypt for unknown users.
-- Prepared statements only: no SQL built from strings in `server.js`. User text written with `textContent`; every `innerHTML` uses fixed text only.
+- scrypt with a per-user salt; tokens hashed with SHA-256; compared with `hash_equals`; a dummy scrypt for unknown users.
+- Prepared statements only: no SQL built from user input in `backend/*.php`. User text written with `textContent`; every `innerHTML` uses fixed text only.
 - Rate limits; body limit; origin check; CORS allowlist without credentials; bearer token only from app origins.
 - Cookie flags: HttpOnly, SameSite=Strict, and `Secure` when hosted.
-- Response headers: `grep -n "Content-Security-Policy\|X-Frame-Options\|frame-ancestors\|Referrer-Policy\|Strict-Transport-Security\|X-Content-Type-Options" server.js`.
-- Where the mobile app stores its token (`api-client.js`).
-- Dependency and code scanning (pip-audit, npm audit in `mobile/`, CodeQL, Dependabot).
+- Response headers: `grep -n "Content-Security-Policy\|X-Frame-Options\|frame-ancestors\|Referrer-Policy\|Strict-Transport-Security\|X-Content-Type-Options" backend/*.php`.
+- Where the mobile app stores its token (`app/lib/api.dart`).
+- Dependency and code scanning (pip-audit, `flutter pub outdated` in `app/`, CodeQL, Dependabot).
 - No secrets or personal data committed: the commit email is the noreply address (`git log -20 --format=%ae | sort -u`).
 
 **pytest and Python**
@@ -108,7 +110,7 @@ Check the baseline's "not addressed" and "needs improving" items one by one too:
 - `parametrize` with readable ids; custom options deselect rather than skip.
 - Warnings in the last run, and where they come from.
 - Pinned dependencies in `requirements-dev.txt`; a virtual environment.
-- Linting, formatting and type checking (Ruff, mypy or pyright; a `pyproject.toml`).
+- Linting (Ruff, `ruff.toml`), formatting and type checking (mypy or pyright).
 - `subprocess` with a list of arguments, never `shell=True`: `grep -rn "shell=True" tests`.
 
 ## Step 3: Write the report

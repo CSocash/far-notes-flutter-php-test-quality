@@ -1,18 +1,18 @@
 ---
 name: generate-tests
 description: Generate, validate, run and fix Python pytest + Playwright tests for FAR Notes from docs/test-scenarios.md and docs/test-strategy.md. Follows a 5-step loop - write, validate (including live checks with the Playwright MCP browser), run, debug and fix, then classify each remaining failure as a test bug or an application bug against the far-notes-domain docs. Use when asked to write, generate, implement or automate tests for scenarios, a feature or a layer.
-argument-hint: "[TC ids, feature-name, layer (unit|api|component|e2e), or blank for the Smoke suite]"
+argument-hint: "[TC ids, feature-name, layer (unit|api|component|e2e|device), or blank for the Smoke suite]"
 ---
 
 # Generate Tests
 
-Turn scenarios into working **Python** tests: pytest with pytest-playwright for the API, component and E2E layers. Unit tests for the JavaScript helpers are the only exception and use `node:test`. A test is **done** only when it passes and has been shown to fail when the app is wrong (step 3), or fails because of a confirmed application bug that is clearly marked.
+Turn scenarios into working **Python** tests: pytest with pytest-playwright for the API, component and E2E layers, and Appium for the device layer. Unit tests are the only exception: `node --test` for the JavaScript helpers and `flutter test` for `app/lib/core.dart`. A test is **done** only when it passes and has been shown to fail when the app is wrong (step 3), or fails because of a confirmed application bug that is clearly marked.
 
 ## Inputs
 
 | Source | Use it for |
 |--------|------------|
-| `$ARGUMENTS` | Scope: TC ids (`TC-006 TC-108`), a feature (`auth`, `study-items`, `sections`, `search`, `parts`, `password-reset`), a layer (`api`, `component`, `e2e`, `unit`), or blank for the **Smoke** suite in `docs/test-strategy.md` |
+| `$ARGUMENTS` | Scope: TC ids (`TC-006 TC-108`), a feature (`auth`, `study-items`, `sections`, `search`, `parts`, `password-reset`), a layer (`api`, `component`, `e2e`, `unit`, `device`), or blank for the **Smoke** suite in `docs/test-strategy.md` |
 | `docs/test-scenarios.md` | Steps, expected results and the Business Rule for each TC |
 | `docs/test-strategy.md` | The layer, supporting layer, target file and prerequisites for each TC |
 | `playwright-best-practices` skill | **Load it before writing any code.** It covers config, naming, locators, fixtures, POM, mocking, waits and anti-patterns |
@@ -26,12 +26,12 @@ If either `docs/` file is missing, stop and tell the user to run `/create-scenar
 Check that the test infrastructure exists (`docs/test-strategy.md` › Prerequisites):
 
 - `.venv` exists with `requirements-dev.txt` installed, and `pytest.ini` and `tests/conftest.py` exist. If not, run `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/playwright install chromium`.
-- The **test database is isolated**: `server.js` reads a configurable database path, and the `test_server` fixture in `tests/conftest.py` points it at `.test-data/far-notes-test.sqlite`.
-- The **register rate-limit override** exists (or seeded users), unless the scope is only the rate-limit tests.
-- For unit scope: the pure helpers are importable (`lib/validation.js`, `app-core.js`).
+- The **test database is isolated**: the PHP server reads its database path from `FAR_NOTES_DB`, and the `test_server` fixture in `tests/conftest.py` points it at `.test-data/far-notes-test.sqlite`.
+- The **rate-limit override** is on (`FAR_NOTES_DISABLE_RATE_LIMIT=1`, set by `test_server`), unless the scope is only the rate-limit tests.
+- For unit scope: the code under test is in `app-core.js` or `app/lib/core.dart`. No unit-test tool is installed for the PHP code, so its checks are tested at the API layer.
 - The fixtures, page objects and mocks the target tests need exist under `tests/`.
 
-If anything is missing, **don't write tests that rely on it**. List what's missing and ask the user before changing application code (`server.js`, `app.js`, `index.html`). Test-only files under `tests/`, plus `pytest.ini` and `requirements-dev.txt`, can be created without asking. **Never** run tests against `data/part91.sqlite` or against the dev server on port 3000.
+If anything is missing, **don't write tests that rely on it**. List what's missing and ask the user before changing application code (`backend/`, `app/`, and the JavaScript and HTML files in the root). Test-only files under `tests/`, plus `pytest.ini` and `requirements-dev.txt`, can be created without asking. **Never** run tests against `data/part91.sqlite` or against the dev server on port 3000.
 
 ## Process
 
@@ -80,12 +80,14 @@ Before running anything, confirm that each test is correct in principle.
 Run the narrowest command that covers the scope, then widen it:
 
 ```bash
-node --test tests/unit                               # unit (JavaScript helpers)
+node --test tests/unit                               # unit (JavaScript helpers), once any exist
+(cd app && flutter test)                             # unit (Flutter core.dart)
 .venv/bin/pytest -m api                              # API
 .venv/bin/pytest -m component                        # component
 .venv/bin/pytest -m e2e                              # E2E
 .venv/bin/pytest -k "tc_006 or tc_108"               # specific TCs
 .venv/bin/pytest -m smoke                            # Smoke suite
+.venv/bin/pytest --run-device -m device              # device (Simulator and emulator; only when asked)
 .venv/bin/pytest tests/api/test_auth.py              # one file
 ```
 
@@ -103,7 +105,7 @@ node --test tests/unit                               # unit (JavaScript helpers)
 Find the cause before changing anything:
 
 1. Read the error and the assertion diff. Rerun with `--tracing on` if needed, then open the trace with `.venv/bin/playwright show-trace test-results/<test>/trace.zip` and look at the DOM snapshot, the network (PATCH bodies, status codes) and the console.
-2. Reproduce the failure with the Playwright MCP browser if the trace doesn't explain it. Check the test server's stdout for server errors.
+2. Reproduce the failure with the Playwright MCP browser if the trace doesn't explain it. Check the test server's log (`.test-data/far-notes-test.log`) for PHP errors and warnings.
 3. Go through the **flaky test checklist** in `playwright-best-practices` › Debugging Tips:
    - a missing wait for the response
    - unfixed time or time zone
@@ -131,8 +133,8 @@ When the app's behavior differs from what the test expects, decide **which one i
 1. **Re-read the source of truth** for this rule:
    - `far-notes-domain` (`business-rules.md`, `api-reference.md`, `data-models.md`, `user-flows.md`)
    - the scenario's **Business Rule** field
-   - the relevant code (`server.js`, `app.js`, the page scripts)
-2. **Check whether anything changed recently.** Run `git log -p --since=<scenario file date> -- .claude/skills/far-notes-domain docs/test-scenarios.md server.js app.js` to see whether the rule, the scenario or the code changed after the test was written.
+   - the relevant code (`backend/router.php` and the other `backend/` files, `app.js`, the page scripts, `app/lib`)
+2. **Check whether anything changed recently.** Run `git log -p --since=<scenario file date> -- .claude/skills/far-notes-domain docs/test-scenarios.md backend app.js app/lib` to see whether the rule, the scenario or the code changed after the test was written.
 3. **Classify the failure:**
 
 | Domain docs say | App does | Test expects | Verdict | Action |
@@ -162,7 +164,7 @@ At the end, report the following (and keep it short):
 |----|-------|--------|-------|
 | TC-006 | E2E | ✅ Pass | |
 | TC-106 | Component | ⚠️ xfail (app bug) | Heading input not focused after Add section; business-rules.md › Add section |
-| TC-126 | API | ⏸ skip (FIXME) | DB reset-token fixture not built yet |
+| TC-225 | API | ⏸ skip (FIXME) | Expiring sessions through `test_db` isn't built yet |
 
 **Application bugs found**: each with the TC, the rule, expected versus actual, and the evidence (trace or response)
 **Test bugs fixed**: what was wrong

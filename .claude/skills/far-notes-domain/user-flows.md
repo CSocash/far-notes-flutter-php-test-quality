@@ -32,7 +32,7 @@ Step-by-step user journeys through FAR Notes, each with expected results. Part o
 
 ## Example flow #5: Add a custom section and edit its heading
 1. Click **+ Add section**.
-2. Expected: the toast reads "New section added. Enter a regulation number to get started.", a new section with one "Entire section" item appears at the bottom, and its heading input has focus.
+2. Expected: the toast reads "New section added. Enter a regulation number to get started.", a new section with one "Entire section" item appears at the bottom, and its heading input has focus. (Known app bug: it doesn't, so the user has to click **Edit** first. See `business-rules.md`.)
 3. Type a heading such as `91.999 — My custom topic` and press **Enter**.
 4. Expected: the heading saves and becomes an eCFR link. The section has an **Edit** button, while starter sections don't.
 5. Click **Edit**, change the text and press **Escape**. Expected: the heading reverts to what it was when editing started, and that original text is saved again (overwriting any keystrokes that already autosaved). Reload to confirm.

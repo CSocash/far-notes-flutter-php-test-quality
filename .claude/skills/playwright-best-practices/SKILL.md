@@ -30,26 +30,26 @@ Use the `far-notes-domain` skill for expected behavior, UI labels and API contra
 
 ## Project Test Setup
 
-**Current state** (2026-10-28): the Python test stack is installed. 59 test items pass, covering 32 scenarios, including 20 of the 20 P0 scenarios. `progress_reports/` has dated coverage reports.
+**Current state:** the Python test stack is installed. Counts change, so measure them instead of trusting a number written here: `.venv/bin/pytest --collect-only -q`, and the coverage script in `best-practices-review`. `progress_reports/` has dated coverage reports.
 
 - **Install once:**
 
   ```bash
   python3 -m venv .venv
-  .venv/bin/pip install -r requirements-dev.txt     # pytest, pytest-playwright, playwright 1.64.1
+  .venv/bin/pip install -r requirements-dev.txt     # pytest, pytest-playwright, playwright 1.64.1, allure, Appium client, Ruff
   .venv/bin/playwright install chromium
   ```
 - **The server reads two test-only environment variables.** Both default to normal behavior:
   - `FAR_NOTES_DB`: the database path. It defaults to `data/part91.sqlite`. Tests use `.test-data/far-notes-test.sqlite`, which is gitignored.
-  - `FAR_NOTES_DISABLE_RATE_LIMIT=1`: turns off `consumeRateLimit`. The shared test server sets it. Rate-limit tests start their own server without it.
+  - `FAR_NOTES_DISABLE_RATE_LIMIT=1`: turns off `consume_rate_limit`. The shared test server sets it. Rate-limit tests start their own server without it.
 - **Built:**
-  - the database fixture `test_db` (`tests/support/db.py`, which seeds reset tokens)
+  - the database fixture `test_db` (`tests/support/db.py`, which seeds reset tokens and checks that a link is the user's only one)
   - the tracker component setup (`serve_tracker_from_disk`, `mock_signed_in` and `mock_regulations` in `tests/mocks/routes.py`)
   - the mock data builders (`tests/mocks/data.py`)
   - the `signed_in_page` and `other_user` fixtures
 - **Not built yet:**
   - expiring sessions through `test_db` (TC-225)
-  - unit tests for the JavaScript helpers. They will use `node --test` and import `lib/validation.js` and `app-core.js`, both now importable. Never import `server.js`.
+  - unit tests for the JavaScript helpers. They would use `node --test` and import `app-core.js`. The PHP checks have no unit-test tool, so they are tested at the API layer.
 
 **Never run tests against the real `data/part91.sqlite` or the dev server on port 3000.**
 
@@ -62,6 +62,8 @@ Use the `far-notes-domain` skill for expected behavior, UI labels and API contra
 testpaths = tests
 pythonpath = .                     # lets tests import tests.pages, tests.support, tests.mocks
 base_url = http://127.0.0.1:3100   # the test server, never the dev server on :3000
+xfail_strict = true                # an expected failure that passes fails the run
+junit_family = xunit1              # so the report can hold TC-215's response times
 addopts =
     --browser chromium
     --tracing retain-on-failure
@@ -73,23 +75,26 @@ markers =
     api: real HTTP calls to the test server (auto-applied to tests/api)
     component: one page in a real browser with every request stubbed (auto-applied to tests/component)
     e2e: full user journey through browser, server and database (auto-applied to tests/e2e)
+    device: the real app in a simulator through Appium (auto-applied to tests/device; runs only with --run-device)
+    mobile(platform): a test of the iOS or Android app, mobile("ios") or mobile("android"), or mobile() for both; unmarked tests are web
 ```
 
 What `tests/conftest.py` provides:
 
 | Fixture | Scope | What it does |
 |---------|-------|--------------|
-| `test_server` | session, autouse | Starts `node server.js` on the `base_url` port with the test database and `FAR_NOTES_DISABLE_RATE_LIMIT=1`. If something already answers on that port, it's reused. |
+| `test_server` | session, autouse | Starts the PHP server (`backend/start.sh`) on the `base_url` port with an empty test database and `FAR_NOTES_DISABLE_RATE_LIMIT=1`, and deletes the database afterwards. If something already answers on that port, it's reused. |
+| `context` | function | pytest-playwright's browser context, with every request outside the test server blocked. A context you create yourself needs `block_outside_requests` (`tests/support/network.py`) |
 | `browser_context_args` | function | pytest-playwright's context options, plus `timezone_id="America/New_York"` and `locale="en-US"`, so "today" is predictable |
 | `request_context` | function | A fresh, signed-out Playwright `APIRequestContext` with its own cookie jar |
 | `fresh_user` | function | Registers a unique user through the API and returns a dict with `username`, `email` and `password`. It does not sign in |
 | `api` | function | `request_context` signed in as `fresh_user` |
 | `other_user` | function | A second registered, signed-in user: a dict with `username`, `email`, `password` and `api` (its own request context). Used for isolation tests |
 | `signed_in_page` | function | pytest-playwright's `page`, signed in as `fresh_user` through `page.request` (no UI login) |
-| `test_db` | function | `ScratchDatabase` for the test database. `seed_reset_token(username)` returns a raw token. It refuses any path outside `.test-data/` |
+| `test_db` | function | `ScratchDatabase` for the test database. `seed_reset_token(username)` returns a raw token, and `has_only_reset_token(username, token)` checks that no other link exists. It refuses any path outside `.test-data/` |
 | `login_page`, `create_account_page`, `tracker_page` | function | Page objects wrapping pytest-playwright's `page` |
 
-pytest-playwright adds `playwright`, `browser`, `context`, `page` and `base_url`. `pytest_collection_modifyitems` in conftest adds the `api`, `component` or `e2e` marker based on the test's folder.
+pytest-playwright adds `playwright`, `browser`, `context`, `page` and `base_url`. `pytest_collection_modifyitems` in conftest adds the `api`, `component`, `e2e` or `device` marker based on the test's folder, and leaves out device tests unless `--run-device` is given. Port 3000 is refused unless `--allow-dev-server` is given.
 
 Commands:
 
@@ -100,6 +105,8 @@ Commands:
 .venv/bin/pytest -k tc_002               # one TC
 .venv/bin/pytest tests/api/test_auth.py  # one file
 .venv/bin/pytest --collect-only -q       # list tests without running them
+.venv/bin/pytest --run-device -m device  # the Flutter app, on the Simulator and emulator (-k ios or -k android)
+.venv/bin/ruff check tests               # lint
 ```
 
 - Rate-limit tests (TC-217 to TC-219) use a **module-scoped** `isolated_server` fixture (`tests/support/server.py`). It runs on port 3200 with the limits **on** and its own database, which is deleted afterwards.
@@ -110,15 +117,23 @@ Commands:
 ```
 tests/
   conftest.py                       shared fixtures, layer markers, test server
-  support/server.py                 ServerProcess: start/stop node server.js against a throwaway DB
+  support/server.py                 ServerProcess: start/stop the PHP server against a throwaway DB
   support/users.py                  register_user, sign_in, unique_id
-  pages/<page>_page.py              Page Objects: login_page.py (LoginPage), tracker_page.py (TrackerPage)
+  support/regulations.py            get_sections, find_section, find_subsection, patch_subsection, create_section
+  support/messages.py               error bodies that several tests compare with
+  support/db.py                     ScratchDatabase (the test_db fixture)
+  support/raw_http.py               raw_get: sends a path exactly as written, ".." included
+  support/network.py                block_outside_requests
+  support/ios_app.py, android_app.py   build and start the Flutter app for device tests
+  pages/<page>_page.py              Page Objects: login_page.py, create_account_page.py, tracker_page.py; and the Appium ones, ios_app.py and android_app.py
   mocks/routes.py                   page.route helpers for component tests
   mocks/data.py                     mock data builders: subsection, section, preflight, entire_section, custom_section, many_items
-  api/test_<area>.py                auth, access_control, rate_limits, origin, regulations, subsections, password_reset, robustness
-  component/test_<page>_<area>.py   test_auth_pages.py, test_tracker_study_items.py, …
-  e2e/test_<journey>.py             test_signup_signin.py, test_study_items.py, test_sections.py, test_password_reset.py
-  unit/<module>.test.js             node:test, for the extracted JavaScript helpers only (planned)
+  api/test_<area>.py                auth, access_control, mobile_clients, rate_limits, origin, regulations, password_reset, robustness
+  component/test_<page>_<area>.py   test_auth_pages.py, test_touch_layout.py, test_tracker_collapse.py, test_tracker_sections.py, test_tracker_security.py
+  e2e/test_<journey>.py             test_signup_signin.py, test_study_items.py, test_sections.py
+  device/test_<platform>_app.py     test_ios_app.py, test_android_app.py (Appium)
+  load/locustfile.py                Locust load tests, not collected by pytest
+  unit/<module>.test.js             node:test, for the JavaScript helpers in app-core.js (none written yet)
 ```
 
 - **Test names**: `test_tc_<nnn>_<scenario_title_in_snake_case>`. For example, TC-006 "Marking a subsection covered persists" becomes `test_tc_006_marking_a_subsection_covered_persists`.
@@ -211,18 +226,20 @@ from playwright.sync_api import expect
 
 
 @pytest.mark.smoke
-def test_tc_006_marking_a_subsection_covered_persists(page, fresh_user, tracker_page):
-    # page.request shares the browser context's cookies, so this signs the page in without the UI
-    page.request.post("/api/auth/login", data={"username": fresh_user["username"], "password": fresh_user["password"]})
+def test_tc_006_marking_a_subsection_covered_persists(signed_in_page, tracker_page):   # simplified
+    page = signed_in_page                    # signed in through the API, not the UI
     tracker_page.goto()
+    preflight = tracker_page.section("91.103 — Preflight action")
+    preflight.expand()                       # sections start collapsed
     item = tracker_page.item("91.103(a)")
 
-    with page.expect_response(
-        lambda r: "/api/subsections/" in r.url and r.request.method == "PATCH" and r.ok
-    ):
+    with page.expect_response(lambda r: "/api/subsections/" in r.url and r.request.method == "PATCH") as saved:
         item.covered_checkbox.check()
+    assert saved.value.status == 200
 
     page.reload()
+    expect(page.get_by_text("Connected to SQLite")).to_be_visible()
+    preflight.expand()                       # collapsed again after a reload
     expect(item.covered_checkbox).to_be_checked()
     expect(tracker_page.covered_count).to_have_text("1")
 ```
@@ -233,7 +250,7 @@ def test_tc_006_marking_a_subsection_covered_persists(page, fresh_user, tracker_
   - **API response assertions**: plain `assert res.status == 401` and `assert res.json() == {...}`. The response is already complete, so nothing needs retrying.
   - `expect(page).to_have_url()` needs a full URL (`f"{base_url}/"`) or a regex (`re.compile(r"/login$")`).
 - **Fixtures, not setup methods.** Put shared setup in `tests/conftest.py`. Put module-only setup in the test module as a fixture, with `autouse=True` if every test in the module needs it, as in `login_harness` in `test_auth_pages.py`.
-- **Signed-in browser pages.** `page.request` shares cookies with the page's browser context. Signing in through `page.request.post("/api/auth/login", data=...)` therefore signs the page in without using the UI. Add a `signed_in_page` fixture for this when tracker tests need it, rather than overriding `page`, because sign-in tests need a signed-out page.
+- **Signed-in browser pages.** `page.request` shares cookies with the page's browser context. Signing in through `page.request.post("/api/auth/login", data=...)` therefore signs the page in without using the UI. The `signed_in_page` fixture does this. Plain `page` stays signed out, for sign-in tests.
 - **Set up data through the API** for preconditions such as "91.103(a) is covered" or "a custom section exists": `api.get("/api/regulations?part=91")`, find the id, then `api.patch(...)`.
 - **API tests** use `request_context` (signed out) or `api` (signed in).
   - `data=dict` sends JSON. Pass `max_redirects=0` to see a 302.
@@ -257,11 +274,11 @@ What exists today:
 |------|-------|----------|---------|---------|
 | `tests/pages/login_page.py` | `LoginPage` | `username`, `password`, `sign_in_button`, `error` (role alert), `create_account_link` | `goto()`, `sign_in(identifier, password)` | TC-002, TC-300, TC-302, TC-511 |
 | `tests/pages/create_account_page.py` | `CreateAccountPage` | `form`, `username`, `email`, `password`, `create_account_button`, `success` (role status), `return_to_login` | `goto()`, `create_account(username, email, password)` | TC-001 |
-| `tests/pages/tracker_page.py` | `TrackerPage` | `part_select`, `search`, `add_section`, `log_out`, `toast`, `current_user`, `brand_part`, `connection_status`, `covered_count`, `remaining_count`, `results_count` | `goto()` (waits for "Connected to SQLite"), `item(ref)`, `section(heading)`, `last_section()` | TC-002, 006, 010, 015 |
+| `tests/pages/tracker_page.py` | `TrackerPage` | `part_select`, `search`, `add_section`, `expand_all`, `collapse_all`, `log_out`, `toast`, `current_user`, `brand_part`, `connection_status`, `total_count`, `covered_count`, `remaining_count`, `results_count`, `section_rows` | `goto()` (waits for "Connected to SQLite"), `item(ref)`, `section(heading)`, `last_section()` | Most tracker component and E2E tests |
 | `tests/pages/tracker_page.py` | `StudyItemRow` | `row`, `covered_checkbox`, `covered_label`, `date`, `notes` | – | TC-006 |
-| `tests/pages/tracker_page.py` | `SectionRow` (built from a row locator) | `row`, `heading_link`, `edit_button`, `heading_input` | `rename(heading)` | TC-010 |
+| `tests/pages/tracker_page.py` | `SectionRow` (built from a row locator) | `row`, `heading_link`, `edit_button`, `heading_input`, `toggle` | `expand()`, `rename(heading)` | TC-006, TC-010 and others |
 
-Pattern (simplified; see `tests/pages/tracker_page.py` for the full version):
+Pattern (simplified; see `tests/pages/tracker_page.py` for the real class, which doesn't have `filter` or `switch_part` yet):
 
 ```python
 # tests/pages/tracker_page.py
@@ -341,7 +358,7 @@ page.goto("/")
 expect(page.get_by_text("Connected to SQLite")).to_be_visible()
 ```
 
-Used by `tests/component/test_tracker_security.py` (TC-211, TC-212).
+Used by the `tests/component/test_tracker_*.py` files.
 
 Patterns:
 
@@ -463,8 +480,8 @@ with page.expect_response(lambda r: "/api/subsections/" in r.url and r.request.m
 - **Finding locators:** `.venv/bin/playwright codegen --target python-pytest http://127.0.0.1:3100/login` records the best locators in pytest style. Then move them into a page object.
 - **Console and errors from the page:** `page.on("console", lambda m: print(m.text))` and `page.on("pageerror", print)`. The app logs failed saves with `console.error("Unable to save …")`.
 - **Server-side problems:**
-  - Start the test server yourself with `FAR_NOTES_DB=.test-data/far-notes-test.sqlite FAR_NOTES_DISABLE_RATE_LIMIT=1 PORT=3100 node server.js`. The `test_server` fixture will reuse it, and you can watch its output.
-  - If `ServerProcess` fails, its error includes the server's output.
+  - Start the test server yourself with `FAR_NOTES_DB=.test-data/far-notes-test.sqlite FAR_NOTES_DISABLE_RATE_LIMIT=1 PORT=3100 sh backend/start.sh`. The `test_server` fixture will reuse it, and you can watch its output. Stop it afterwards.
+  - The test server's output is in `.test-data/far-notes-test.log`. If `ServerProcess` fails while starting, its error includes that output.
 - **Inspecting the test database:** `sqlite3 .test-data/far-notes-test.sqlite "select * from sessions"`, or Python's `sqlite3` module. Never point either at `data/part91.sqlite`.
 - **Flaky test checklist:**
   1. Is the action that triggers the save wrapped in `expect_response`?

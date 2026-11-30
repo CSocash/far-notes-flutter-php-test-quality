@@ -1,6 +1,6 @@
 ---
 name: test-strategy
-description: Build the test strategy for FAR Notes. Assign each scenario in docs/test-scenarios.md to the lowest test layer that can prove it (unit, API, component or E2E), flag anti-patterns, and write docs/test-strategy.md. Use after /create-scenarios, or when asked which tests to automate, at which layer, or in what order.
+description: Build the test strategy for FAR Notes. Assign each scenario in docs/test-scenarios.md to the lowest test layer that can prove it (unit, API, component, E2E or device), flag anti-patterns, and write docs/test-strategy.md. Use after /create-scenarios, or when asked which tests to automate, at which layer, or in what order.
 argument-hint: "[feature-name or blank for full analysis]"
 ---
 
@@ -19,26 +19,27 @@ Turn the scenarios in `docs/test-scenarios.md` into a **strategy**: a decision, 
 
 ### Layers in this project
 
-The app is plain JavaScript with no framework, no build step and no npm dependencies. The **test suite is Python**: pytest with pytest-playwright (`requirements-dev.txt`, `pytest.ini`, `tests/conftest.py`). The only exception is the Unit layer, because its code under test is JavaScript. Each layer maps to these tools:
+The server is plain PHP, the website is plain JavaScript with no build step, and the app is Flutter. The **test suite is Python**: pytest with pytest-playwright and Appium (`requirements-dev.txt`, `pytest.ini`, `tests/conftest.py`). The only exception is the Unit layer, which uses the language of the code under test. Each layer maps to these tools:
 
 | Layer | What it runs | Tooling | Speed and cost |
 |-------|--------------|---------|----------------|
-| **Unit** | One pure function, with no DOM, network or database | `node:test` + `node:assert` (built into Node 22). These are the only non-Python tests, because the functions under test are JavaScript | Milliseconds |
-| **API** | Real HTTP calls to the running `server.js` with a real SQLite database | pytest + Playwright Python `APIRequestContext` (`request_context` / `api` fixtures) | Tens of milliseconds |
+| **Unit** | One pure function, with no DOM, network or database | `node --test` for `app-core.js` (none written yet), and `flutter test` for `app/lib/core.dart`. No unit-test tool is installed for the PHP code | Milliseconds |
+| **API** | Real HTTP calls to the running PHP server with a real SQLite database | pytest + Playwright Python `APIRequestContext` (`request_context` / `api` fixtures) | Tens of milliseconds |
 | **Component** | One page or widget in a real browser, with the network stubbed by `page.route()` so the server's data doesn't matter | pytest-playwright `page` + `page.route()` (`tests/mocks/routes.py`) | Hundreds of milliseconds |
 | **E2E** | A real user journey through the browser, server and database | pytest-playwright `page`, with no network stubs | Seconds |
+| **Device** | The real Flutter app on the iOS Simulator or Android emulator | pytest + Appium (`tests/device`), only with `--run-device` | Minutes |
 
-**Testability note**: the pure helpers are importable for unit tests. Server checks are in `lib/validation.js`, and tracker logic is in `app-core.js` (see CLAUDE.md). Unit tests must import these modules, **never `server.js`**, because it opens the database and starts listening as soon as it's loaded. Logic that is still inside `app.js` or `server.js` needs another extraction first. List each one under **Prerequisites**, and never choose a higher layer just to avoid it without saying so.
+**Testability note**: the tracker logic in `app-core.js` can be imported under Node, and `app/lib/core.dart` already has Flutter unit tests. The server's checks in `backend/validation.php` are pure, but no PHP unit-test tool is installed. Don't assume one: put their variations at the API layer, say that Unit would be lower, and list the missing tool under **Prerequisites**. Logic still inside `app.js` or `backend/router.php` needs extracting first, and app code doesn't change without the user's agreement. Never choose a higher layer without saying so.
 
 ## Decision Rules
 
 Apply these in order. The first rule that matches decides the primary layer.
 
-1. **Pure logic → Unit.** The result depends only on the inputs: date validation (`isIsoDate`), local-date formatting (`localDate`), eCFR URL building (`ecfrUrl`), section-number parsing, search matching (`matchingSubsections`), progress rounding, and password or username rules. Boundary values and many input variations belong here, as table-driven tests.
+1. **Pure logic → Unit.** The result depends only on the inputs: date validation (`is_iso_date`), local-date formatting (`localDate`), eCFR URL building (`ecfrUrl`), section-number parsing, search matching (`matchingSubsections`), progress rounding, and password or username rules. Boundary values and many input variations belong here, as table-driven tests. For PHP rules, see the testability note.
 2. **Server contract → API.** Status codes, error messages, validation, auth gates (401 and 302), cross-origin 403, locked-heading 403, other users' ids (404), rate limits (429), body limits (413), extra fields in requests, the static file allowlist, and cookie attributes. If a scenario can be proved without rendering a page, it belongs at the API layer.
 3. **Data isolation and persistence → API first.** Prove "user B can't see or change user A's data" and "a value round-trips" with API calls. Add one E2E check only when the UI could still show stale or wrong data even though the API is correct.
 4. **UI reaction to a given response → Component.** Rendering, counts and progress in sync, filters and search display, empty states, toasts, error states (stub a 500), loading states (stub a delay), disabled buttons, focus, keyboard shortcuts, accessible names, and late responses arriving out of order (`loadSequence`). Stub the network so the test checks the UI logic, not the server.
-5. **Several parts working together → E2E.** Use E2E only when the scenario's value is the integration: a happy-path journey, an autosave debounce that then persists after a reload, the session cookie being used across pages, redirects between pages, or the Escape revert surviving a reload. **Aim for no more than about 15% of automated scenarios at E2E.**
+5. **Several parts working together → E2E.** Use E2E only when the scenario's value is the integration: a happy-path journey, an autosave debounce that then persists after a reload, the session cookie being used across pages, redirects between pages, or the Escape revert surviving a reload. Use Device, the same rule, only for what needs the installed Flutter app: native controls, the token kept across a relaunch, and platform differences. **Aim for no more than about 15% of automated scenarios at E2E.**
 6. **Needs the console, a restart, a database edit or a long wait → Manual, or Automate with a hook.** This covers scenarios tagged **[Manual/Setup-heavy]**. Either keep them manual, or name the test hook that would make them automatable, such as capturing server stdout in a global setup, a test-only setting for the rate limits, or a fixture that edits the database. Put each hook under **Prerequisites**.
 7. **Security scenarios get at least API coverage**, even if the risk shows up in the browser. Script-injection scenarios also need one Component or E2E check that the injected text never runs.
 8. **Tiebreaker**: choose the lower layer. Escalate only when a lower layer can't observe the behavior.
@@ -63,7 +64,7 @@ Report each of these that you find. Name the TC ids involved and say how to fix 
 - **Network stubs in E2E**: an E2E test that stubs the API is really a component test, so label it that way.
 - **Real servers in component tests**: a component test that depends on database state is really an E2E test.
 - **Testing implementation details**: asserting CSS classes or internal variables when visible text, roles or accessible names would prove the same thing. The `is-active` filter class is an acceptable exception, because it's the only signal.
-- **Untestable unit candidates**: pure logic stuck inside `app.js` or `server.js`. Propose extracting it instead of testing it at a higher layer.
+- **Untestable unit candidates**: pure logic stuck inside `app.js` or `backend/router.php`. Propose extracting it instead of testing it at a higher layer.
 - **Flaky time dependence**: "today" assertions without a fixed clock or time zone.
 - **Scenario gaps**: a business rule in `business-rules.md` that no scenario covers, or a scenario whose **Business Rule** field doesn't trace back to a documented rule or to code.
 
@@ -83,6 +84,7 @@ Source: docs/test-scenarios.md (<n> scenarios in scope) · Generated <YYYY-MM-DD
 | API       | | | | | | |
 | Component | | | | | | |
 | E2E       | | | | | | |
+| Device    | | | | | | |
 | Manual    | | | | | | |
 
 The pyramid shape in one sentence, and whether it meets the ≤15% E2E target.
@@ -104,7 +106,7 @@ Refactors, fixtures and test hooks needed before the tests can be written, such 
 - **<anti-pattern>**: TC ids and the fix.
 
 ## Proposed Test Layout
-tests/unit/<module>.test.js, tests/api/test_<area>.py, tests/component/test_<page>_<area>.py, tests/e2e/test_<journey>.py, mapping each file to the TC ids it covers.
+tests/unit/<module>.test.js, tests/api/test_<area>.py, tests/component/test_<page>_<area>.py, tests/e2e/test_<journey>.py, tests/device/test_<platform>_app.py, mapping each file to the TC ids it covers.
 
 ## Open Questions
 Decisions the user needs to make before implementing.
@@ -133,5 +135,6 @@ Read only what the task needs:
 | `far-notes-domain/data-models.md` | Persistence and isolation checks, and database fixtures |
 | `far-notes-domain/user-flows.md` | Choosing the few journeys that deserve E2E |
 | `create-scenarios` skill | The scenario template and TC numbering this skill uses |
-| `server.js`, `app.js`, page scripts | Checking whether logic is pure or extractable, and where each rule is enforced |
-| `package.json` | Current scripts and dependencies. No test runner is installed yet. |
+| `backend/*.php`, `app.js`, `app-core.js`, page scripts, `app/lib/*.dart` | Checking whether logic is pure or extractable, and where each rule is enforced |
+| `docs/test-quality-standard.md` | What each test must check, and which rules apply at each layer |
+| `pytest.ini`, `requirements-dev.txt`, `tests/` | The test tools, markers and tests that already exist |

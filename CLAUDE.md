@@ -9,7 +9,7 @@ FAA Regulations Study Log: a local, single-machine study tracker for Part 61 and
 - **Server:** plain PHP (8.2+, no framework, no Composer) in `backend/`, with PDO SQLite and libsodium, run by PHP's built-in web server (`php -S`). PHP is installed with php.new at `~/.config/herd-lite/bin`.
 - **Website:** vanilla HTML/CSS/JS with no build step, at the repo root, served by the PHP router.
 - **App:** Flutter (3.50, Material from `package:material_ui`) for iOS and Android in `app/`. Flutter is at `~/development/flutter/bin`.
-- The `.claude/skills/` docs and the "Business Rule: server.js ›" labels in `docs/test-scenarios.md` still name the old Node code; the PHP equivalents are in `backend/router.php` (camelCase names became snake_case, e.g. `isAllowedOrigin` → `is_allowed_origin`).
+- The "Business Rule: server.js ›" labels in `docs/test-scenarios.md`, and `docs/test-strategy.md`, still name the old Node code; the PHP equivalents are in `backend/router.php` (camelCase names became snake_case, e.g. `isAllowedOrigin` → `is_allowed_origin`).
 
 ## Commands
 

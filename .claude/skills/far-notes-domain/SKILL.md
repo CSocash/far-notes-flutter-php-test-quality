@@ -13,10 +13,10 @@ FAR Notes is a personal study tracker for FAA regulations in Title 14 CFR. Every
 ## Tech Stack
 
 - **Frontend**: Vanilla HTML/CSS/JavaScript (no framework, no build step), `<template>` rows, `fetch`, Google Fonts (DM Sans, Manrope)
-- **Backend**: Node.js 22.13+ with zero npm dependencies: `node:http`, `node:sqlite` (`DatabaseSync`), SQLite in WAL mode at `data/part91.sqlite`
+- **Backend**: plain PHP 8.2+ in `backend/` (no framework, no Composer), run by PHP's built-in web server with `backend/router.php`; PDO SQLite in WAL mode at `data/part91.sqlite`; libsodium for password hashing
 - **Auth**: Cookie sessions on the website (`study_session`, HttpOnly, SameSite=Strict, 7-day expiry) and the same session token as `Authorization: Bearer` in the mobile app; scrypt password hashing with per-user salt, per-IP rate limiting
-- **Mobile**: iOS and Android apps in `mobile/`, built with Capacitor 8.6 from the website's own pages (the only part of the repo with npm dependencies)
-- **Testing**: Python pytest + pytest-playwright (Playwright 1.64, Chromium) for API, component and E2E tests (`tests/`, `pytest.ini`, `requirements-dev.txt`). Planned unit tests for the JS helpers use `node --test`
+- **Mobile**: a Flutter app for iOS and Android in `app/`. It calls the same API
+- **Testing**: Python pytest + pytest-playwright (Playwright 1.64, Chromium) for API, component and E2E tests, and Appium for the Flutter app on the iOS Simulator and Android emulator (`tests/device`, only with `--run-device`). `flutter test` runs the unit tests for `app/lib/core.dart`. Unit tests for the JavaScript helpers would use `node --test`; none are written yet
 - **API**: Hand-routed JSON REST at `http://127.0.0.1:3000/api/*`; no Swagger/OpenAPI docs (endpoints are listed in `api-reference.md`)
 
 ## Architecture
@@ -37,7 +37,7 @@ index.html ──── app.js
   4. edits → queueSave → persistItem → PATCH (debounced, one queue per item)
 ```
 
-- `api-client.js` is loaded before every page script and exposes `window.FarNotesApi` (`fetch`, `goTo`, `pageUrl`). On the website it is a pass-through. When `window.FAR_NOTES_CONFIG` is set (only in the app, by `mobile/www/config.js`), it prefixes requests with the configured server, sends `X-Far-Notes-Client: app` and the bearer token (kept in `localStorage`), and rewrites `/login`-style links to the bundled `.html` files.
+- `api-client.js` is loaded before every page script and exposes `window.FarNotesApi` (`fetch`, `goTo`). It makes plain same-origin requests with the session cookie. The Flutter app doesn't use it.
 - `app-core.js` (loaded first) holds the pure logic as `window.FarNotesCore`: section-number parsing, eCFR URLs, references, search and filter matching, the progress summary and the local date. `app.js` uses it.
 - `app.js` keeps all state in module-level variables (`regulations`, `activePart`, `activeFilter`) and re-renders the whole table body when the search, filter or part changes.
 - Changing the part dropdown calls `loadPart`. A `loadSequence` counter drops responses from earlier, superseded loads.
@@ -46,23 +46,29 @@ index.html ──── app.js
 ### Backend
 
 ```
-http.createServer → handleRequest(request, response)
-  ├─ handleAuthRequest   /api/auth/me | login | register | logout | forgot-password | reset-password
-  ├─ applyCors / OPTIONS CORS headers and preflight for APP_ORIGINS only
-  ├─ authenticatedUser   bearer token, else study_session cookie (never the cookie from an app origin) → sessions → users
-  ├─ auth gates          /api/* → 401 · / /index.html /app.js → 302 /login · /login when signed in → 302 /
-  ├─ regulation API      GET/POST /api/regulations · PATCH /api/regulations/:id · PATCH /api/subsections/:id
-  └─ serveStatic         explicit allowlist of HTML/CSS/JS/PNG files, everything else 404
+backend/start.sh → backend/migrate.php (once) → php -S with backend/router.php
+handle_request()
+  ├─ CORS / OPTIONS       headers and preflight for app origins only
+  ├─ handle_auth_request  /api/auth/me | login | register | logout | forgot-password | reset-password
+  ├─ authenticated_user   bearer token, else study_session cookie (never the cookie from an app origin) → sessions → users
+  ├─ auth gates           /api/* → 401 · / /index.html /app.js /app-core.js → 302 /login · /login /create-account when signed in → 302 /
+  ├─ handle_api_request   GET/POST /api/regulations · PATCH /api/regulations/:id · PATCH /api/subsections/:id
+  └─ serve_static         explicit allowlist of HTML/CSS/JS/PNG files, everything else 404
 ```
 
-- Everything lives in `server.js` except the input checks, which are in `lib/validation.js`. Startup does the following, in order:
-  1. Creates the tables.
+- `router.php` holds the HTTP layer, `database.php` the connection, queries and migrations, `validation.php` the input checks, and `passwords.php` the hashing. Every PHP request starts with no memory of the one before.
+- `migrate.php` runs once per server start and does the following, in order:
+  1. Creates the tables, empties the rate limits, and deletes expired sessions and reset links.
   2. Adds any missing columns.
   3. Assigns legacy rows to the first user.
   4. Seeds the starter lists.
   5. Re-locks starter rows.
   6. Back-fills subsections from `regulation-subsections.json`.
-- `setup-user.js` is a separate CLI that writes the first user directly into the same SQLite file.
+- `setup-user.php` is a separate CLI that writes the first user directly into the same SQLite file.
+
+### Flutter app
+
+`app/lib/core.dart` ports `app-core.js`, `api.dart` calls the server and keeps the bearer token in `shared_preferences`, `save_queue.dart` autosaves like `queueSave`, and `screens/` holds sign-in, create account, forgot password and the tracker. Its accessibility labels are the same as the website's.
 
 ## Detailed Knowledge (Sub-Files)
 
@@ -72,8 +78,8 @@ Topic-specific knowledge lives in separate Markdown files in this folder (`.clau
 | --- | --- |
 | [`business-rules.md`](business-rules.md) | expected app behavior: progress counting, covered dates, autosave, locked headings, adding/editing sections, search, filters, eCFR links, subsection titles, plus account rules: per-user isolation, username/email uniqueness, password rules, sessions and redirects, password reset, rate limits, origin checks. Read before writing tests, assertions or bug reports, or changing `app.js`, auth or regulation API behavior. |
 | [`user-flows.md`](user-flows.md) | end-to-end user journeys with steps and expected results: sign-up and sign-in, studying a subsection, switching parts, search and filters, adding and editing sections, password reset, logout and access control. Read when writing or planning Playwright E2E tests, manual test cases, or reproducing a bug. |
-| [`data-models.md`](data-models.md) | SQLite schema: tables, columns, keys, relationships, token storage, and the `regulation-subsections.json` catalog format. Read when touching `server.js` schema or migrations, querying `data/part91.sqlite`, seeding or inspecting test data, or checking what a field stores. |
-| [`api-reference.md`](api-reference.md) | HTTP endpoints: methods, paths, query params, request bodies, responses, status codes (401/403/404/429), rate limits, and the `Section`/`Subsection` response types. Read when calling or testing the API directly (e.g. Playwright `request` fixtures, API-level setup), mocking network calls, or changing routes in `server.js`. |
+| [`data-models.md`](data-models.md) | SQLite schema: tables, columns, keys, relationships, token storage, and the `regulation-subsections.json` catalog format. Read when touching the schema or migrations in `backend/database.php`, seeding or inspecting test data, or checking what a field stores. |
+| [`api-reference.md`](api-reference.md) | HTTP endpoints: methods, paths, query params, request bodies, responses, status codes (400/401/403/404/405/409/413/429), rate limits, and the `Section`/`Subsection` response types. Read when calling or testing the API directly (e.g. Playwright `request` fixtures, API-level setup), mocking network calls, or changing routes in `backend/router.php`. |
 
 ## Vocabulary
 
@@ -89,7 +95,8 @@ Topic-specific knowledge lives in separate Markdown files in this folder (`.clau
 
 ## Testing notes
 
-- Start the app with `npm start` (http://127.0.0.1:3000). Data lives in `data/part91.sqlite`. Prefer creating a fresh account per test through `/create-account` over relying on the shared `VMC43` account.
+- `npm start` runs the dev server (http://127.0.0.1:3000) with the real `data/part91.sqlite`. **Never test against either.** Tests use the server on port 3100, which `tests/conftest.py` starts with its own database, and create a fresh account through the API.
 - Stable selectors: `#part-select`, `#search`, `.filter-button[data-filter="all|uncovered|covered"]`, `#add-regulation`, `#regulation-rows`, `.section-row`, `.section-heading-link`, `.edit-button`, `.regulation-input`, `.subsection-reference`, `.subsection-title`, `.covered-input`, `.covered-label`, `.date-input`, `.notes-input`, `#total-count`, `#covered-count`, `#remaining-count`, `#progress-percent`, `#results-count`, `#empty-state`, `#toast`, `#logout`.
 - Subsection controls have accessible names such as `Mark 91.103(a) as covered`, `Date covered for 91.103(a)` and `Notes for 91.103(a)`. Links are named `Open 91.103(a) in the eCFR in a new tab`.
+- Sections start collapsed, so expand a section before using its study items.
 - Because saves are debounced, wait for the `PATCH /api/subsections/:id` response (or blur the field) before reloading to check that a change persisted.
