@@ -1,29 +1,29 @@
 # Case study: using AI to improve test quality
 
-Progress report, 29 November 2026. Figures come from `improvements.md`, `../test-quality-standard.md` and the bug results in `bugs/`.
+Progress report, 30 November 2026. Figures come from `improvements.md`, `../test-quality-standard.md` and the bug results in `bugs/`.
 
 ## Summary
 
 The project started with a copy of an existing app whose 93 tests all passed. To find out what those passes were worth, 23 bugs were put into a separate copy of the app, one at a time. The 91 non-device tests caught **3** of them.
 
-Eleven existing tests have since been improved, without changing the app. The suite now catches **11 of the 23**, and a real sign-in bug was found along the way.
+Fifteen existing tests have since been improved, without changing the app. The suite now catches **15 of the 23**, and a real sign-in bug was found along the way.
 
 **This isn't a general detection rate.** Most of the 23 bugs were chosen at weak spots already suspected, so they show whether known gaps were closed, not how good the whole suite is.
 
-## Tonight's results
+## Latest results
 
-Run on `main` (commit `5edf3ba`), 29 November 2026 at 22:28.
+Run on `main` (commit `5c6e8a7`), 30 November 2026 at 12:08.
 
 | Tests | Passed | Failed as expected | Failed | Time |
 |---|---|---|---|---|
-| API tests | 80 of 83 | 3 | 0 | 5.2 s |
+| API tests | 82 of 85 | 3 | 0 | 5.5 s |
 | Component tests | 19 of 19 | 0 | 0 | 5.1 s |
-| E2E tests | 5 of 5 | 0 | 0 | 1.8 s |
-| Android device test (TC-023) | 1 of 1 | 0 | 0 | 51.7 s |
-| iOS device test (TC-022) | 1 of 1 | 0 | 0 | 45.4 s |
-| **All pytest tests** | **106 of 109** | **3** | **0** | **109.4 s** |
+| E2E tests | 6 of 6 | 0 | 0 | 2.4 s |
+| Android device test (TC-023) | 1 of 1 | 0 | 0 | 61.5 s |
+| iOS device test (TC-022) | 1 of 1 | 0 | 0 | 47.9 s |
+| **All pytest tests** | **109 of 112** | **3** | **0** | **122.4 s** |
 
-The 3 expected failures are the real sign-in bug, which isn't fixed. The 6 Flutter unit tests, Ruff and the Flutter analysis also passed. The Locust load tests weren't run. The same suite had 93 tests before the work; the extra 16 are more cases of existing scenarios.
+The 3 expected failures are the real sign-in bug, which isn't fixed. The 6 Flutter unit tests, Ruff and the Flutter analysis also passed. The Locust load tests weren't run. The same suite had 93 tests before the work; the extra 19 are more cases of existing scenarios.
 
 ## Deliberate bugs caught
 
@@ -34,6 +34,8 @@ The 3 expected failures are the real sign-in bug, which isn't fixed. The 6 Flutt
 | After improving TC-003, 125, 215, 301 and 406 (sign-in) | 9 of 23 | 14 |
 | After improving TC-213 and TC-427 (sign-in) | 9 of 23 | 14 |
 | After improving TC-204 and TC-221 (access) | 11 of 23 | 12 |
+| After improving TC-118 and TC-230 (saving changes) | 13 of 23 | 10 |
+| After improving TC-006 and TC-525 (dates and pop-up messages) | 15 of 23 | 8 |
 
 Device tests aren't part of these runs.
 
@@ -46,7 +48,7 @@ Device tests aren't part of these runs.
 5. Update the scenario, then improve the test.
 6. Run the same bugs again, and record the new scores, including surprises and corrections.
 
-## Three examples
+## Four examples
 
 **A password reset that didn't change the password.** TC-126 checked the success message and that sessions ended. A copy of the app that never saved the new password passed it. TC-126 now tries the old and new passwords.
 
@@ -54,24 +56,27 @@ Device tests aren't part of these runs.
 
 **A path test that sent a different path.** TC-221 was meant to request paths containing `..`, but Playwright rewrote them before sending, so 4 of its 20 runs repeated another case. It now sends every path exactly as written. Six bugs aimed at TC-204 and TC-221 were run before editing, along with two earlier ones; all 8 predictions were right.
 
+**A save test that couldn't see lost data.** TC-230 saved a note on an item that had nothing else to lose. A copy of the app that erased the item's date on every save of a note passed it. TC-230 now starts with every field filled in, saves each field alone, and checks the rest of the list and another user's list.
+
 ## Scores that have changed
 
 | What was counted | Baseline | Now |
 |---|---|---|
 | API-01: API test functions that check that the status, headers and body agree | 20 of 35 | 26 of 35 |
-| API-03: actions where a test proves what changed and what didn't | 8 of 16 | 13 of 16 |
+| API-02: kinds of response whose fields and types are fully checked | 6 of 13 | 8 of 13 |
+| API-03: actions where a test proves what changed and what didn't | 8 of 16 | 14 of 16 |
 | API-04: error responses that a test fully checks | 7 of 28 | 8 of 28 |
 | SEC-01: sign-in and password protections that a test fully proves | 2 of 12 | 7 of 12 |
 | SEC-02: protections about staying signed in or being signed out that a test fully proves | 5 of 12 | 6 of 12 |
 | SEC-03: protections that stop people or other websites from reaching or changing what they shouldn't, which a test fully proves | 6 of 15 (corrected from 7) | 9 of 15 |
-| SEC-04: places where harmful input is proven to be handled safely | 2 of 10 (corrected from 3) | 4 of 10 |
+| SEC-04: places where harmful input is proven to be handled safely | 2 of 10 (corrected from 3) | 5 of 10 |
 | TD-01: inputs where every group of values is tested | 2 of 13 | 3 of 13 |
 | TD-03: decisions where every combination that matters is tested | 2 of 7 | 3 of 7 |
 | TD-06: scenarios where the test checks every expected result | 53 of 57 | 54 of 57 |
 | CODE-02: properties of how tests use lists of inputs that are right across the suite | 1 of 6 | 2 of 6 |
 | CODE-03: properties of test labels that are right across the suite | 4 of 7 | 5 of 7 |
 
-The other 7 rules haven't been measured again. Scores come from AI reading the tests, so they involve judgment. They can't be added together, because one fix can improve several rows.
+The other 6 rules haven't been measured again. Scores come from AI reading the tests, so they involve judgment. They can't be added together, because one fix can improve several rows.
 
 ## Who did what
 
@@ -91,6 +96,7 @@ The other 7 rules haven't been measured again. Scores come from AI reading the t
 | TD-03-1 was predicted to be missed, but TC-230 caught it: the bug was broader than intended | Running the bug |
 | The first version of the improved TC-125 dropped a check that the original had | Extra bugs, before committing |
 | The first version of the improved TC-301 couldn't tell if an empty password was accepted | Extra bugs, before committing |
+| The first version of the improved TC-230 ignored other users' data | Extra bugs, before committing |
 
 **The main lesson:** reading a test isn't enough to know that it works. Breaking the app on purpose showed what reading had missed, by AI as well as in the original tests.
 
@@ -100,7 +106,9 @@ Signing in with an empty, missing or non-text password answers 200 with PHP warn
 
 ## Limits and what's left
 
-- 12 of the 23 bugs are still missed. Four should be caught by improving TC-006, 118, 230 and 525; the other 8 need new tests.
+- 8 of the 23 bugs are still missed, and all 8 need new tests.
+- Some of the other bugs tried are still missed too, such as a wrong date just after the clocks change.
+- A second app bug, already known, was confirmed in a browser: the heading box of a new section doesn't get focus. It isn't fixed either, and has no test yet.
 - Most of the rules for UI, mobile, accessibility, performance and process are only outlined.
 - Tests don't run automatically yet: the pipeline isn't connected.
-- The extra bugs for password reset and sign-in were chosen after seeing the tests, so they aren't counted in these results.
+- Other bugs, beyond the 23, were chosen to test the improvements. They are in `improvements.md` and aren't counted in these results.

@@ -7,7 +7,7 @@
 <style>
 /* VOICE work
    IDEA a measuring instrument: 23 planted bugs on one long scale, read at each stage
-   PICTURE 23 columns by 5 stages; filled cells step down the scale as fixes land
+   PICTURE 23 columns by 7 stages; filled cells step down the scale as fixes land
    COLOUR aluminium ground, black ink, orange for newly caught
    TYPE Geist 500 + Geist
    LAYOUT title and readout across the top, full-width scale beneath; phone stacks in the same order */
@@ -71,10 +71,10 @@ code{font-size:.92em;overflow-wrap:anywhere}
 </head>
 <body>
 <header class="band"><div class="in">
-<p class="date">Progress report, 29 November 2026. Using AI to improve an existing test suite.</p>
+<p class="date">Progress report, 30 November 2026. Using AI to improve an existing test suite.</p>
 <div class="head">
 <h1>Every test passed, yet 91 of the 93 were run against 23 planted bugs and missed 20.</h1>
-<div class="read"><div><b>3</b>of 23 caught<br>at the start</div><div class="now"><b>11</b>of 23 caught<br>after fixing 11 tests</div></div>
+<div class="read"><div><b>3</b>of 23 caught<br>at the start</div><div class="now"><b>15</b>of 23 caught<br>after fixing 15 tests</div></div>
 </div>
 <div class="scale" id="scale"></div>
 <div class="key"><span style="--c:var(--old)">Already caught</span><span style="--c:var(--new)">Newly caught at this stage</span><span style="--c:var(--cell)">Missed</span></div>
@@ -82,24 +82,25 @@ code{font-size:.92em;overflow-wrap:anywhere}
 </div></header>
 
 <section class="band panel"><div class="in">
-<h2>Tonight's run: 106 passed, and nothing failed unexpectedly</h2>
-<p>All the work is merged into <code>main</code> (commit <code>5edf3ba</code>). Run at 22:28 on 29 November 2026.</p>
+<h2>Latest run: 109 passed, and nothing failed unexpectedly</h2>
+<p>All the work is merged into <code>main</code> (commit <code>5c6e8a7</code>). Run at 12:08 on 30 November 2026.</p>
 <table class="stack"><thead><tr><th>Tests</th><th class="r">Passed</th><th class="r">Failed as expected</th><th class="r">Failed</th><th class="r">Time</th></tr></thead><tbody>
-<tr><td>API tests</td><td class="r" data-l="Passed">80 of 83</td><td class="r" data-l="Failed as expected">3</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">5.2 s</td></tr>
+<tr><td>API tests</td><td class="r" data-l="Passed">82 of 85</td><td class="r" data-l="Failed as expected">3</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">5.5 s</td></tr>
 <tr><td>Component tests, one page in a browser with fake responses</td><td class="r" data-l="Passed">19 of 19</td><td class="r" data-l="Failed as expected">0</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">5.1 s</td></tr>
-<tr><td>E2E tests, browser, server and database together</td><td class="r" data-l="Passed">5 of 5</td><td class="r" data-l="Failed as expected">0</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">1.8 s</td></tr>
-<tr><td>Android device test</td><td class="r" data-l="Passed">1 of 1</td><td class="r" data-l="Failed as expected">0</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">51.7 s</td></tr>
-<tr><td>iOS device test</td><td class="r" data-l="Passed">1 of 1</td><td class="r" data-l="Failed as expected">0</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">45.4 s</td></tr>
-<tr class="tot"><td>All pytest tests</td><td class="r" data-l="Passed">106 of 109</td><td class="r" data-l="Failed as expected">3</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">109.4 s</td></tr>
+<tr><td>E2E tests, browser, server and database together</td><td class="r" data-l="Passed">6 of 6</td><td class="r" data-l="Failed as expected">0</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">2.4 s</td></tr>
+<tr><td>Android device test</td><td class="r" data-l="Passed">1 of 1</td><td class="r" data-l="Failed as expected">0</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">61.5 s</td></tr>
+<tr><td>iOS device test</td><td class="r" data-l="Passed">1 of 1</td><td class="r" data-l="Failed as expected">0</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">47.9 s</td></tr>
+<tr class="tot"><td>All pytest tests</td><td class="r" data-l="Passed">109 of 112</td><td class="r" data-l="Failed as expected">3</td><td class="r" data-l="Failed">0</td><td class="r" data-l="Time">122.4 s</td></tr>
 </tbody></table>
-<p style="margin-top:14px">The 3 expected failures are a real sign-in bug, described below. The 6 Flutter unit tests, the Python linter and the Flutter analysis also passed. The load tests weren't run. The suite had 93 tests before; the other 16 are more cases of existing scenarios.</p>
+<p style="margin-top:14px">The 3 expected failures are a real sign-in bug, described below. The 6 Flutter unit tests, the Python linter and the Flutter analysis also passed. The load tests weren't run. The suite had 93 tests before; the other 19 are more cases of existing scenarios.</p>
 </div></section>
 
 <section class="band"><div class="in">
-<h2>Three tests that passed for the wrong reason</h2>
+<h2>Four tests that passed but missed something</h2>
 <div class="ex"><h3>A password reset that didn't change the password</h3><p><b>Before</b>TC-126 checked the success message and that sessions ended. An app that never saved the new password passed.</p><p><b>Now</b>It tries the old and new passwords, the mobile app's session and a different user.</p></div>
 <div class="ex"><h3>A SQL injection test that couldn't detect SQL injection</h3><p><b>Before</b>TC-213 sent a wrong password, so sign-in was refused even when the SQL ran. It passed, and so did all 91 non-device baseline tests. The app isn't vulnerable here.</p><p><b>Now</b>A second case sends the right password, so it signs in if the SQL runs, and the test fails.</p></div>
 <div class="ex"><h3>A path test that sent a different path</h3><p><b>Before</b>TC-221 was meant to request paths containing <code>..</code>, but Playwright rewrote them. 4 of its 20 runs repeated another case.</p><p><b>Now</b>26 different runs, each path sent exactly as written. Bugs were run on the original first, and all 8 predictions for TC-204 and TC-221 were right.</p></div>
+<div class="ex"><h3>A save test that couldn't see lost data</h3><p><b>Before</b>TC-230 saved a note on an item that had nothing else to lose. An app that erased the item's date on every save of a note passed.</p><p><b>Now</b>Every field starts filled in, each is saved alone, and the rest of the list and another user's list must stay the same.</p></div>
 </div></section>
 
 <section class="band panel"><div class="in two">
@@ -116,8 +117,8 @@ code{font-size:.92em;overflow-wrap:anywhere}
 </div></section>
 
 <section class="band"><div class="in">
-<h2>12 of the 19 scores have improved so far</h2>
-<p>Each row counts what the tests fully check. The other 7 rules haven't been measured again. These scores come from AI reading the tests, so they involve judgment, and the rows can't be added together.</p>
+<h2>13 of the 19 scores have improved so far</h2>
+<p>Each row counts what the tests fully check. The other 6 rules haven't been measured again. These scores come from AI reading the tests, so they involve judgment, and the rows can't be added together.</p>
 <div id="rows"></div>
 <div class="key"><span style="--c:var(--old)">Baseline</span><span style="--c:var(--new)">Added since</span></div>
 <p style="margin-top:14px">SEC-03's baseline was corrected from 7 to 6, and SEC-04's from 3 to 2, after real bugs showed that two tests had been scored too high.</p>
@@ -136,21 +137,22 @@ code{font-size:.92em;overflow-wrap:anywhere}
 <tr><td>TD-03-1 was predicted to be missed, but TC-230 caught it, because the bug was broader than intended</td><td data-l="Found by">Running the bug</td></tr>
 <tr><td>The first version of TC-125's fix dropped a check that the original had</td><td data-l="Found by">Extra bugs, before committing</td></tr>
 <tr><td>The first version of TC-301's fix couldn't tell if an empty password was accepted</td><td data-l="Found by">Extra bugs, before committing</td></tr>
+<tr><td>The first version of TC-230's fix ignored other users' data</td><td data-l="Found by">Extra bugs, before committing</td></tr>
 </tbody></table>
 <p class="note"><strong>The main lesson:</strong> reading a test isn't enough to know that it works. Breaking the app on purpose showed what reading had missed, by AI as well as in the original tests.</p>
 </div></section>
 
 <section class="band"><div class="in two">
-<div><h2>What's left</h2><ul><li>12 of the 23 bugs are still missed. Improving TC-006, 118, 230 and 525 should catch 4; the other 8 need new tests.</li><li>Most rules for UI, mobile, accessibility, performance and process are only outlined.</li><li>Tests don't run automatically yet, because the pipeline isn't connected.</li></ul></div>
+<div><h2>What's left</h2><ul><li>8 of the 23 bugs are still missed, and all 8 need new tests.</li><li>Some of the other bugs tried are still missed too, such as a wrong date just after the clocks change.</li><li>A second app bug, already known, was confirmed in a browser: a new section's heading box doesn't get focus. It isn't fixed, and has no test yet.</li><li>Most rules for UI, mobile, accessibility, performance and process are only outlined.</li><li>Tests don't run automatically yet, because the pipeline isn't connected.</li></ul></div>
 <div><h2>Where the evidence is</h2><ul><li><code>docs/evidence/baseline-assessment.md</code>: before any change</li><li><code>docs/test-quality-standard.md</code>: the rules, scores and corrections</li><li><code>docs/evidence/improvements.md</code>: each test, before and after</li><li><code>docs/evidence/bugs/</code>: the 23 bugs, the script and the raw results</li></ul></div>
 </div></section>
 
 <script>
 {
-const stages=[["Baseline","Before any test changed",3],["Password reset","TC-126 and 206",8],["Sign-in","TC-003, 125, 215, 301 and 406",9],["Sign-in, continued","TC-213 and 427",9],["Access","TC-204 and 221",11]];
-const bugs=["TD-03-1","SEC-03-3","SEC-04-3","API-03-1","SEC-02-2","API-03-2","SEC-01-1","TD-03-2","TD-06-1","SEC-03-1","SEC-04-1","TD-01-1","TD-02-1","TD-02-2","TD-04-1","TD-05-1","API-02-1","API-03-3","API-04-1","SEC-01-2","SEC-02-1","SEC-03-2","SEC-04-2"];
+const stages=[["Baseline","Before any test changed",3],["Password reset","TC-126 and 206",8],["Sign-in","TC-003, 125, 215, 301 and 406",9],["Sign-in, continued","TC-213 and 427",9],["Access","TC-204 and 221",11],["Saving changes","TC-118 and 230",13],["Dates and pop-ups","TC-006 and 525",15]];
+const bugs=["TD-03-1","SEC-03-3","SEC-04-3","API-03-1","SEC-02-2","API-03-2","SEC-01-1","TD-03-2","TD-06-1","SEC-03-1","SEC-04-1","API-02-1","API-03-3","TD-01-1","SEC-04-2","TD-02-1","TD-02-2","TD-04-1","TD-05-1","API-04-1","SEC-01-2","SEC-02-1","SEC-03-2"];
 document.getElementById("scale").innerHTML=stages.map((s,k)=>{const prev=k?stages[k-1][2]:s[2];return `<div class="st"><div class="nm">${s[0]}<small>${s[1]}</small></div><div class="cells" role="img" aria-label="${s[0]}: ${s[2]} of 23 caught">${bugs.map((b,i)=>`<i class="${i<prev?"o":i<s[2]?"f":""}" title="${b}: ${i<s[2]?"caught":"missed"}"></i>`).join("")}</div><div class="n">${s[2]} of 23</div></div>`}).join("");
-const rows=[["SEC-01: sign-in and password protections that a test fully proves",2,7,12],["API-03: actions where a test proves what changed and what didn't",8,13,16],["SEC-04: places where harmful input is proven to be handled safely",2,4,10],["SEC-03: protections that stop people or other websites from reaching or changing what they shouldn't",6,9,15],["API-01: API test functions that check that the status, headers and body agree",20,26,35],["CODE-02: properties of how tests use lists of inputs that are right across the suite",1,2,6],["TD-03: decisions where every combination that matters is tested",2,3,7],["CODE-03: properties of test labels that are right across the suite",4,5,7],["SEC-02: protections about staying signed in or being signed out",5,6,12],["TD-01: inputs where every group of values is tested",2,3,13],["API-04: error responses that a test fully checks",7,8,28],["TD-06: scenarios where the test checks every expected result",53,54,57]];
+const rows=[["SEC-01: sign-in and password protections that a test fully proves",2,7,12],["API-03: actions where a test proves what changed and what didn't",8,14,16],["SEC-04: places where harmful input is proven to be handled safely",2,5,10],["SEC-03: protections that stop people or other websites from reaching or changing what they shouldn't",6,9,15],["API-02: kinds of response whose fields and types are fully checked",6,8,13],["API-01: API test functions that check that the status, headers and body agree",20,26,35],["CODE-02: properties of how tests use lists of inputs that are right across the suite",1,2,6],["TD-03: decisions where every combination that matters is tested",2,3,7],["CODE-03: properties of test labels that are right across the suite",4,5,7],["SEC-02: protections about staying signed in or being signed out",5,6,12],["TD-01: inputs where every group of values is tested",2,3,13],["API-04: error responses that a test fully checks",7,8,28],["TD-06: scenarios where the test checks every expected result",53,54,57]];
 document.getElementById("rows").innerHTML=rows.map(r=>`<div class="row"><div class="l">${r[0]}</div><div class="bar" aria-hidden="true"><i class="a" style="width:${r[2]/r[3]*100}%"></i><i class="b" style="width:${r[1]/r[3]*100}%"></i></div><div class="v">${r[1]} → ${r[2]} of ${r[3]}</div></div>`).join("");
 }
 </script>
