@@ -2,6 +2,29 @@
 
 A record of each improved test, with what it checked before and what it checks now. The rules are in `docs/test-quality-standard.md`, and the deliberate bugs are in `docs/evidence/bugs/`.
 
+## What the scores count
+
+The scores count how much of what each rule asks for the tests really check.
+
+| What is counted | Why it matters | Total |
+|---|---|---|
+| **Deliberate bugs:** bugs put into a copy of the app on purpose, which made at least one test fail. The two device tests aren't used | If the app breaks and every test still passes, the tests missed it | 23 bugs |
+| **API-03:** actions that save or change data, allowed or refused, where a test proves what changed and what didn't | The server can say "password updated" without saving the new password | 16 actions |
+| **SEC-01:** sign-in and password protections that a test fully proves | A protection that no test checks could stop working unnoticed | 12 protections |
+| **SEC-02:** protections about staying signed in or being signed out that a test fully proves | Someone could stay signed in when they shouldn't, or be signed out because of another person | 12 protections |
+| **SEC-03:** protections that stop people or other websites from reaching or changing what they shouldn't, which a test fully proves | Another website could change a person's data | 15 protections |
+| **API-01:** original API test functions that check that the status, headers and body agree | A test that checks only the status can miss a wrong message or an unwanted cookie | 35 test functions |
+| **API-04:** error responses that a test fully checks | An error could show the wrong message, or reveal private details | 28 error responses |
+| **TD-01:** inputs where every group of values is tested | A whole kind of input, such as an empty password, can go untested | 13 inputs |
+| **CODE-03:** properties of test labels that are right across the suite | A wrong label can leave tests out, or hide a known bug that has been fixed | 7 properties |
+| **SEC-04:** places where harmful input is proven to be handled as plain text | Text typed by one person could run as a command or script | 10 places |
+| **TD-06:** scenarios with a test, where the test checks every expected result written in the scenario | A test can pass while ignoring part of what its scenario promises | 57 scenarios |
+
+- **"11 of 16"** means that 11 of the 16 are fully checked, and the other 5 are only partly checked or not checked at all. It doesn't mean that 5 tests fail.
+- **Rows can't be added together**, because one fix can improve several rows.
+- **The deliberate bugs aren't a grade for the whole suite**, because most were chosen at weak spots that had already been found.
+- **The bug results come from running the tests.** The other scores come from AI reading them, so they involve judgment.
+
 ## The "before" run
 
 Run on 29 November 2026 at 21:00, before any test was changed. The tests and app matched the Git tag `baseline`.
@@ -46,13 +69,13 @@ In `results-after-tc-126-and-206.json`, "expected" is the expectation for the ba
 
 ### Scores
 
-| Rule | Baseline | After |
-|---|---|---|
-| API-03: prove the side effect | 8 of 16 writes | 11 of 16 writes |
-| SEC-01: authentication | 2 of 12 protections | 3 of 12 protections |
-| SEC-02: sessions | 5 of 12 protections | 6 of 12 protections |
-| SEC-03: access control | 7 of 15 protections | 8 of 15 protections |
-| TD-06: traceability | 53 of 57 scenarios | 54 of 57 scenarios |
+| What was counted | Baseline | After | What changed |
+|---|---|---|---|
+| API-03: actions where a test proves what changed and what didn't | 8 of 16 actions fully checked | 11 of 16 actions fully checked | Setting a new password from a link, when allowed and when refused, and a refused request for a reset link |
+| SEC-01: sign-in and password protections that a test fully proves | 2 of 12 protections proven | 3 of 12 protections proven | A person's old password stops working after a reset |
+| SEC-02: protections about staying signed in or being signed out that a test fully proves | 5 of 12 protections proven | 6 of 12 protections proven | A reset ends all of that person's sessions, including the app's, and nobody else's |
+| SEC-03: protections that stop people or other websites from reaching or changing what they shouldn't, which a test fully proves | 7 of 15 protections proven | 8 of 15 protections proven | Another website can't make any of the eight kinds of change, including asking for a reset link or setting a new password |
+| TD-06: scenarios where the test checks every expected result | 53 of 57 scenarios fully checked | 54 of 57 scenarios fully checked | TC-206 now checks that all eight refused requests have no effect |
 
 Scored by AI from reading the code, like the baseline.
 
@@ -65,3 +88,76 @@ Ten more bugs, each a different way for these features to go wrong, were all cau
 - "Username or password is incorrect." now has another copy, in `test_password_reset.py` (CODE-04).
 - TC-126's check of session B and the app stops at the first failure (CODE-02).
 - The device tests weren't rerun, because no app or device test code changed.
+
+## 2. TC-003, TC-125, TC-215, TC-301 and TC-406 (29 November 2026)
+
+| Test | Before | Now |
+|---|---|---|
+| TC-003: sign in with an email address | Checked the 200 status and the username | Also checks the cookie, and that the session belongs to that user and opens the regulations |
+| TC-125: sign-in ignores letter case | Checked the 200 status and the username, for both sign-ins in one test | Makes the same new checks as TC-003, and reports the username and email cases separately |
+| TC-215: sign-in errors don't reveal whether an account exists | Checked the 401 status and the message | Also checks that no cookie is set, the person is still signed out, and the two refusals' headers match apart from the date |
+| TC-301: sign in with an unknown user, or without a usable password | Checked the 401 status and the message for an unknown user | Also checks that no cookie is set and the person is still signed out. Tries an empty, missing and non-text password for a registered account |
+| TC-406: passwords aren't trimmed | Checked only 401 and 200 | Checks the whole refusal and the whole sign-in, and also tries a password with different capital letters |
+
+The non-device suite has 96 passes and 3 expected failures.
+
+### The known sign-in bug
+
+An empty, missing or non-text password answers 200 with PHP warnings instead of 401. TC-301 covers it in two ways, because an expected failure would also hide a new problem:
+
+- Normal tests prove that nobody is signed in and no session token is sent.
+- Three expected failures check for the correct refusal. With the bug fixed in a copy, they failed the run until their mark is removed, because `xfail_strict` is now on.
+
+### Deliberate bugs
+
+| When | Caught | Missed |
+|---|---|---|
+| Baseline | 3 of 23 | 20 of 23 |
+| After improving TC-126 and TC-206 | 8 of 23 | 15 of 23 |
+| After improving the five sign-in tests | 9 of 23 | 14 of 23 |
+
+| Bug | Before | Now caught by | Predicted? |
+|---|---|---|---|
+| TD-06-1: signing in with an email address answers normally but creates no session | Missed | TC-003 and TC-125 | Yes |
+| SEC-01-1: a wrong password is refused, but still gets a working session cookie | Caught only by TC-126 | TC-126, TC-215 and TC-406 | Yes |
+
+### Scores
+
+| What was counted | Baseline | Before this fix | After |
+|---|---|---|---|
+| API-01: API test functions that check that the status, headers and body agree | 20 of 35 | 20 of 35 | 25 of 35 |
+| API-04: error responses that a test fully checks | 7 of 28 | 7 of 28 | 8 of 28 |
+| SEC-01: sign-in and password protections that a test fully proves | 2 of 12 | 3 of 12 | 6 of 12 |
+| TD-01: inputs where every group of values is tested | 2 of 13 | 2 of 13 | 3 of 13 |
+| CODE-03: properties of test labels that are right across the suite | 4 of 7 | 4 of 7 | 5 of 7 |
+
+### Extra bugs
+
+Eight more sign-in bugs (`docs/evidence/bugs/extra_sign_in.py`) were run against these five tests only, original and improved. The originals caught none, and the improved ones caught all eight. The bugs were chosen after the checks were written, and other tests in the original suite may catch some of them.
+
+They also found two mistakes in the first version of the improved tests, both fixed before committing: TC-125 no longer tried a fully capitalized username, and TC-301 couldn't tell if the server accepted an empty password.
+
+### Left for later
+
+- TC-215 still only warns about response time, so TD-06 stays at 54 of 57.
+- The device tests weren't rerun, because no app or device test code changed.
+
+## 3. TC-213 and TC-427 (29 November 2026)
+
+**TC-213 couldn't detect SQL injection.** A SQL injection bug was put into sign-in, in a copy of the app. TC-213, a P0 test, still passed, and so did all 91 non-device baseline tests: its wrong password was refused even though the SQL ran. The app itself isn't vulnerable here. Reading the test hadn't shown this, so SEC-04's baseline is corrected from 3 to 2 of 10.
+
+| Test | Before | Now |
+|---|---|---|
+| TC-213: SQL injection in the sign-in name fails | Checked the 401 status, the message and that no cookie is set | Also checks that the person is still signed out. A second case uses the account's right password, so it signs in if the SQL runs, and the test fails |
+| TC-427: spaces around the sign-in name are ignored | Checked the 200 status and the username | Also checks the cookie, and that the session belongs to that user and opens the regulations |
+
+The non-device suite has 97 passes and 3 expected failures. 9 of the 23 deliberate bugs are caught, as before.
+
+| What was counted | Baseline | Before this fix | After |
+|---|---|---|---|
+| API-01: API test functions that check that the status, headers and body agree | 20 of 35 | 25 of 35 | 26 of 35 |
+| API-03: actions where a test proves what changed and what didn't | 8 of 16 | 11 of 16 | 13 of 16 |
+| SEC-01: sign-in and password protections that a test fully proves | 2 of 12 | 6 of 12 | 7 of 12 |
+| SEC-04: places where harmful input is proven to be handled as plain text | 2 of 10, corrected from 3 | 2 of 10 | 3 of 10 |
+
+`extra_sign_in.py` now has 10 extra bugs: the 8 above, SQL injection, and a problem with spaces around the username. Run against the seven sign-in tests, the originals caught 1 (through TC-213's cookie check) and the improved ones caught all 10. The bugs were chosen after seeing the tests, so they aren't a fair sample.

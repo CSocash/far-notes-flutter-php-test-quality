@@ -70,6 +70,7 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Expected Results**:
 - The page redirects to `/`.
 - `#current-user` shows the **username**, not the email.
+- Through the API: 200 with that username, a session cookie, and a session that belongs to that user and opens the regulations.
 
 **Business Rule**: business-rules.md › Accounts: sign-in accepts username or email
 **Suggested Layer**: E2E
@@ -734,7 +735,7 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 1. Log in as `PILOT_B`.
 2. Log in as `Pilot_B@Test.com`.
 
-**Expected Results**: Both return 200, and the response `username` = "Pilot_B" (the stored case).
+**Expected Results**: Each returns 200 with `username` = "Pilot_B" (the stored case) and sets a session cookie, and the session belongs to `Pilot_B` and opens the regulations.
 **Business Rule**: data-models.md › users: COLLATE NOCASE
 **Suggested Layer**: API
 
@@ -1041,8 +1042,9 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Preconditions**: At least one account exists.
 **Steps**:
 1. Log in with username `' OR '1'='1' --` and any password.
+2. Log in with username `nobody' OR username = '<that account's username>' --` and that account's **right** password. If the text were run as SQL, this would sign in; a wrong password would be refused either way.
 
-**Expected Results**: 401 "Username or password is incorrect.", with no session and no server error.
+**Expected Results**: Each returns 401 "Username or password is incorrect.", with no cookie and no server error. The person is still signed out.
 **Business Rule**: server.js › parameterized queries
 **Suggested Layer**: API
 
@@ -1069,7 +1071,11 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 1. Log in as `pilot_c` with a wrong password.
 2. Log in as `nobody_<random>` with any password.
 
-**Expected Results**: Both return 401 with exactly "Username or password is incorrect." and a similar response time, because both run scrypt.
+**Expected Results**:
+- Both return 401 with exactly "Username or password is incorrect.", and their headers are the same apart from the date.
+- Neither sets a cookie, and the person is still signed out.
+- Both take a similar response time, because both run scrypt.
+
 **Business Rule**: server.js › login runs a dummy scrypt for unknown users
 **Suggested Layer**: API
 
@@ -1366,14 +1372,19 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Business Rule**: user-flows.md › Flow #1 failures
 **Suggested Layer**: E2E
 
-### TC-301: Login with an unknown user
+### TC-301: Login with an unknown user, or without a usable password
 **Category**: Negative
 **Priority**: P2
-**Preconditions**: None.
+**Preconditions**: A registered account. Signed out.
 **Steps**:
 1. Sign in as `nobody_<random>`.
+2. Through the API, sign in to the registered account with an empty password, then with no password, then with the number 12345 as the password.
 
-**Expected Results**: The same message as TC-300.
+**Expected Results**:
+- Each returns 401 "Username or password is incorrect." as JSON. **Known bug:** step 2 returns 200 with PHP warnings (Open questions 15).
+- None sets a cookie, and the person is still signed out.
+- In step 2, the response contains no username or session token, including when the request says it comes from the app.
+
 **Business Rule**: user-flows.md › Flow #1 failures
 **Suggested Layer**: E2E
 
@@ -1821,12 +1832,12 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Preconditions**: None.
 **Steps**:
 1. Register with the password `"  correct horse battery  "`.
-2. Log in with `"correct horse battery"`.
+2. Log in with `"correct horse battery"`, then with `"  Correct Horse Battery  "`.
 3. Log in with the exact original password.
 
 **Expected Results**:
-- Step 2 returns 401.
-- Step 3 returns 200.
+- Both attempts in step 2 return 401 "Username or password is incorrect." and set no cookie, and the person is still signed out.
+- Step 3 returns 200 with the username, sets a session cookie, and the session opens the regulations.
 
 **Business Rule**: server.js › the password is used exactly as sent
 **Suggested Layer**: API
@@ -2101,7 +2112,7 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Steps**:
 1. Sign in with "  pilot_f  " and the correct password.
 
-**Expected Results**: Sign-in succeeds.
+**Expected Results**: Sign-in succeeds: 200 with the username "pilot_f" (no spaces) and a session cookie, and the session belongs to that user and opens the regulations.
 **Business Rule**: login.js and server.js trim the identifier
 **Suggested Layer**: E2E
 
