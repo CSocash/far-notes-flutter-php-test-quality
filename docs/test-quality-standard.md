@@ -10,6 +10,42 @@ The rules used to judge and improve the tests in this repository. Rules are adde
 - **Tables are written in full:** each row makes sense on its own, in whole phrases, with every endpoint named and nothing shortened to "same" or "both". "Nothing is missing" and "None needed" are used instead of a dash.
 - **The Plan column** says what happens to each gap: **Improve** an existing test, **Automate** an existing scenario, write a **New** scenario and test (only when agreed), or **Record** it as left untested. Plans may change.
 
+## Scores so far
+
+As of 30 November 2026, with the six new tests. The same scores, and how they were reached, are under each rule and in `docs/evidence/improvements.md`. The long baseline tables further down show the tests as they were at the `baseline` tag, so they don't change.
+
+**Deliberate bugs caught: 21 of 23**, up from 3 at the baseline. This isn't a general detection rate, because most bugs were chosen at weak spots.
+
+| Area | What is counted | Baseline | Now |
+|---|---|---|---|
+| ISTQB/test design | TD-01: inputs where every group of values is tested | 2 of 13 | 3 of 13 |
+| ISTQB/test design | TD-02: limits where both sides are tested | 1 of 16 | 3 of 16 |
+| ISTQB/test design | TD-03: decisions where every combination that matters is tested | 2 of 7 | 3 of 7 |
+| ISTQB/test design | TD-04: things that change state where every listed move is tested | 1 of 7 | 2 of 7 |
+| ISTQB/test design | TD-05: P0 scenarios with a test. Four scenarios became P0 after the baseline | 23 of 23 | 26 of 27 |
+| ISTQB/test design | TD-05: P0 API tests that meet API-01 | 16 of 21 | Not measured yet |
+| ISTQB/test design | TD-06: scenarios automated at the baseline where the test checks every expected result | 53 of 57 | 54 of 57 |
+| API testing | API-01: original API test functions that check that the status, headers and body agree | 20 of 35 | 26 of 35 |
+| API testing | API-02: kinds of response whose fields and types are fully checked | 6 of 13 | 9 of 13 |
+| API testing | API-03: actions where a test proves what changed and what didn't | 8 of 16 | 15 of 16 |
+| API testing | API-04: error responses that a test fully checks | 7 of 28 | 8 of 28 |
+| Security testing | SEC-01: sign-in and password protections that a test fully proves | 2 of 12 | 8 of 12 |
+| Security testing | SEC-02: protections about staying signed in or being signed out that a test fully proves | 5 of 12 | 7 of 12 |
+| Security testing | SEC-03: protections that stop people or other websites from reaching or changing what they shouldn't, which a test fully proves | 6 of 15 (corrected from 7) | 10 of 15 |
+| Security testing | SEC-04: places where harmful input is proven to be handled safely | 2 of 10 (corrected from 3) | 5 of 10 |
+| Test code | CODE-01: properties of fixtures that are right across the suite | 5 of 9 | Not measured yet |
+| Test code | CODE-02: properties of how tests use lists of inputs that are right across the suite | 1 of 6 | 2 of 6 |
+| Test code | CODE-03: properties of test labels that are right across the suite | 4 of 7 | 5 of 7 |
+| Test code | CODE-04: properties about avoiding duplication that are right across the suite | 1 of 8 | Not measured yet |
+| Test code | CODE-05: properties of linting that are right across the suite | 3 of 7 | Not measured yet |
+| UI testing | UI-01 to UI-04 | Outlined only | Outlined only |
+| Mobile testing | MOB-01 to MOB-04 | Outlined only | Outlined only |
+| Accessibility testing | A11Y-01 to A11Y-05 | Outlined only | Outlined only |
+| Performance testing | PERF-01 to PERF-03 | Outlined only | Outlined only |
+| Process and CI | PROC-01 to PROC-05. The pipeline (PROC-01) is on hold | Outlined only | Outlined only |
+
+`GEN-01` is also only outlined. Apart from the bugs, scores come from AI reading the tests, so they involve judgment, and rows can't be added together.
+
 ## All rules
 
 Only the rules in **bold** (TD-01 to TD-06, API-01 to API-04, SEC-01 to SEC-04, and CODE-01 to CODE-05) are written in full so far. The rest are outlines, and their details get agreed before they're used for scoring.
@@ -122,7 +158,7 @@ Each bug was chosen, with the expected result, before any test was improved. It 
 - **Result:** of the first 22 bugs, the baseline missed 19 and caught 3. The expectation was right for 21 of them: 19 misses and 2 controls caught. It was wrong for TD-03-1, which was expected to be missed. TD-03-2, a narrower bug added because of that, was also missed, making 20 missed and 3 caught out of 23.
 - **This isn't a general detection rate.** Most bugs were chosen at weak spots already found by reading, so the share caught says how well the weak spots were predicted, not how good the suite is.
 - **"Missed"** in the tables below means that all 91 tests passed with the bug in place.
-- **After:** results in the "After" columns marked "so far" are from 29 and 30 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught), then TC-213 and TC-427 (still 9 of 23), then TC-204 and TC-221 (11 of 23), then TC-118 and TC-230 on 30 November (13 of 23), then TC-006 and TC-525 (15 of 23). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
+- **After:** results in the "After" columns marked "so far" are from 29 and 30 November 2026, with TC-126 and TC-206 improved first (8 of the 23 bugs caught), then TC-003, TC-125, TC-215, TC-301 and TC-406 (9 of 23 caught), then TC-213 and TC-427 (still 9 of 23), then TC-204 and TC-221 (11 of 23), then TC-118 and TC-230 on 30 November (13 of 23), then TC-006 and TC-525 (15 of 23), then the new tests TC-127, TC-128, TC-130, TC-223, TC-225 and TC-235 (21 of 23). Other tests are unchanged. `docs/evidence/improvements.md` records each change. The baseline tables below each rule aren't changed.
 - **Files:** `docs/evidence/bugs/` holds each bug as a patch, the results, and `run_bugs.py`, which repeats the runs. The CODE faults were run by hand, so they have no patches.
 
 ### TD-01: Partitions
@@ -157,8 +193,8 @@ Choose a value that would give a **different result** if the app treated its gro
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Inputs that meet it** | **2 of 13** | **3 of 13** so far |
-| … partly meet / don't meet | 2 / 9 | 1 / 9 so far |
-| **Groups tested** | 22 of 49 | 24 of 49 so far |
+| … partly meet / don't meet | 2 / 9 | 2 / 8 so far |
+| **Groups tested** | 22 of 49 | 26 of 49 so far |
 | **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
@@ -256,10 +292,10 @@ For limits with no refusal, such as midnight, check the result on each side.
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Limits that meet it** | **1 of 16** | Not measured yet |
-| … partly meet / don't meet | 0 / 15 | Not measured yet |
-| **Sides tested** | 2 of 32 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 2 | 0 of 2 so far |
+| **Limits that meet it** | **1 of 16** | **3 of 16** so far |
+| … partly meet / don't meet | 0 / 15 | 0 / 13 so far |
+| **Sides tested** | 2 of 32 | 6 of 32 so far |
+| **Deliberate bugs caught** | 0 of 2 | 1 of 2 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -381,10 +417,10 @@ A good transition test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Things with states that meet it** | **1 of 7** | Not measured yet |
-| … partly meet / don't meet | 4 / 2 | Not measured yet |
-| **Moves tested** | 21 of 38 | Not measured yet |
-| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
+| **Things with states that meet it** | **1 of 7** | **2 of 7** so far |
+| … partly meet / don't meet | 4 / 2 | 5 / 0 so far |
+| **Moves tested** | 21 of 38 | 27 of 38 so far |
+| **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -452,9 +488,9 @@ Scored by AI from reading the code and tests at `baseline`. The states and moves
 | | Before | After |
 |---|---|---|
 | **The rule** | Priorities written down; nothing about how strong a test must be | Written, with the checks above |
-| **P0 scenarios with a test** | 23 of 23 | Not measured yet |
+| **P0 scenarios with a test** | 23 of 23 | 26 of 27 so far (TC-234 has no test) |
 | **P0 API tests that meet API-01** | **16 of 21** | Not measured yet |
-| **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
+| **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -634,8 +670,8 @@ The content type is reported on its own row and isn't part of the count.
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Kinds of response that meet it** | **6 of 13** | **8 of 13** so far |
-| … partly meet / don't meet | 4 / 3 | 2 / 3 so far |
+| **Kinds of response that meet it** | **6 of 13** | **9 of 13** so far |
+| … partly meet / don't meet | 4 / 3 | 2 / 2 so far |
 | **Deliberate bugs caught** | 0 of 1 | 1 of 1 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
@@ -699,8 +735,8 @@ A good side-effect check:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Writes that meet it** | **8 of 16** | **14 of 16** so far |
-| … partly meet / don't meet | 5 / 3 | 1 / 1 so far |
+| **Writes that meet it** | **8 of 16** | **15 of 16** so far |
+| … partly meet / don't meet | 5 / 3 | 1 / 0 so far |
 | **Deliberate bugs caught** | 0 of 3 | 3 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
@@ -759,7 +795,7 @@ Scored by AI from reading the code and tests at `baseline`.
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
 | **Errors that meet it** | **7 of 28** | **8 of 28** so far |
-| … partly meet / don't meet | 1 / 20 | 0 / 20 so far |
+| … partly meet / don't meet | 1 / 20 | 1 / 19 so far |
 | **Deliberate bugs caught** | 0 of 1 | 0 of 1 so far |
 | **Real bugs found** | None | 1 so far (below), while writing this rule |
 
@@ -835,9 +871,9 @@ A good authentication test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Protections that meet it** | **2 of 12** | **7 of 12** so far |
-| … partly meet / don't meet | 4 / 6 | 1 / 4 so far |
-| **Deliberate bugs caught** | 0 of 2 | 1 of 2 so far |
+| **Protections that meet it** | **2 of 12** | **8 of 12** so far |
+| … partly meet / don't meet | 4 / 6 | 1 / 3 so far |
+| **Deliberate bugs caught** | 0 of 2 | 2 of 2 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -902,9 +938,9 @@ A good session test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Protections that meet it** | **5 of 12** | **6 of 12** so far |
-| … partly meet / don't meet | 1 / 6 | 0 / 6 so far |
-| **Deliberate bugs caught** | 0 of 2 | 1 of 2 so far |
+| **Protections that meet it** | **5 of 12** | **7 of 12** so far |
+| … partly meet / don't meet | 1 / 6 | 0 / 5 so far |
+| **Deliberate bugs caught** | 0 of 2 | 2 of 2 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 
@@ -967,9 +1003,9 @@ A good access control test:
 | | Before | After |
 |---|---|---|
 | **The rule** | Unwritten and followed unevenly | Written, with the checks above |
-| **Protections that meet it** | **6 of 15** (corrected from 7, below) | **9 of 15** so far |
-| … partly meet / don't meet | 4 / 5 | 2 / 4 so far |
-| **Deliberate bugs caught** | 1 of 3 | 2 of 3 so far |
+| **Protections that meet it** | **6 of 15** (corrected from 7, below) | **10 of 15** so far |
+| … partly meet / don't meet | 4 / 5 | 2 / 3 so far |
+| **Deliberate bugs caught** | 1 of 3 | 3 of 3 so far |
 
 **Deliberate bugs, chosen before any test is improved:**
 

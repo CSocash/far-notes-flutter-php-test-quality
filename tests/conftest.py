@@ -124,6 +124,20 @@ def request_context(playwright, base_url):
 
 
 @pytest.fixture
+def new_client(playwright, base_url):
+    """Creates signed-out request contexts, each with its own cookie jar, and closes them after the test."""
+    contexts = []
+
+    def create(**options):
+        contexts.append(playwright.request.new_context(base_url=base_url, **options))
+        return contexts[-1]
+
+    yield create
+    for context in contexts:
+        context.dispose()
+
+
+@pytest.fixture
 def fresh_user(request_context):
     return register_user(request_context)
 

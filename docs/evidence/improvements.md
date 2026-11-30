@@ -2,6 +2,19 @@
 
 A record of each improved test, with what it checked before and what it checks now. The rules are in `docs/test-quality-standard.md`, and the deliberate bugs are in `docs/evidence/bugs/`.
 
+## Where things stand (30 November 2026)
+
+| What is counted | Baseline | Now |
+|---|---|---|
+| Deliberate bugs that made at least one non-device test fail | 3 of 23 | 21 of 23 |
+| Existing tests improved | 0 | 15 scenarios |
+| New scenarios automated | 0 | 6 |
+| Scenarios with a test | 57 | 63 |
+| Test cases, as pytest counts them | 93 | 133 |
+| Rules written in full whose score has improved | 0 of 19 | 15 of 19 |
+
+The latest full run, with the device tests, had 130 passes and 3 expected failures (at the end of this file). Every score is in `docs/test-quality-standard.md`, under "Scores so far". Sections 1 to 7 below are in the order the work was done, so earlier sections show earlier figures.
+
 ## What the scores count
 
 The scores count how much of what each rule asks for the tests really check.
@@ -17,6 +30,9 @@ The scores count how much of what each rule asks for the tests really check.
 | **API-04:** error responses that a test fully checks | An error could show the wrong message, or reveal private details | 28 error responses |
 | **TD-01:** inputs where every group of values is tested | A whole kind of input, such as an empty password, can go untested | 13 inputs |
 | **API-02:** kinds of response whose fields and types are fully checked | A response could reveal private data, or send a value that the app can't read | 13 kinds of response |
+| **TD-02:** limits where the last value allowed and the first value refused are both tested | A limit could be off by one, or not enforced at all | 16 limits |
+| **TD-04:** things that change state, such as a reset link, where every listed move is tested | Something that has ended, such as a used link, could still work | 7 things |
+| **TD-05:** P0 scenarios that have a test | The most damaging failures could go untested | 23 scenarios at the baseline, 27 now |
 | **CODE-03:** properties of test labels that are right across the suite | A wrong label can leave tests out, or hide a known bug that has been fixed | 7 properties |
 | **SEC-04:** places where harmful input is proven to be handled as plain text | Text typed by one person could run as a command or script | 10 places |
 | **TD-03:** decisions where every combination that matters is tested | A combination no test tries can behave wrongly unnoticed | 7 decisions |
@@ -356,3 +372,101 @@ TC-006 first checked the list right after the save, so catching Extra 5 could ha
 No baseline score needed correcting. Other rules weren't rescored.
 
 The files are `extra_date_popup.py`, `results-date-popup-*.json` and `results-after-tc-006-and-525.json`, in `docs/evidence/bugs/`. In the last one, "expected" is the expectation for the baseline. In `results-date-popup-original.json` and `results-date-popup-improved.json`, it is the prediction for the original tests.
+
+## 7. New tests TC-127, TC-128, TC-130, TC-223, TC-225 and TC-235 (30 November 2026)
+
+These scenarios had no test. The bugs and predictions were written down first, then run against the suite before the new tests were written.
+
+| New test | What it proves |
+|---|---|
+| TC-127: a new reset request cancels the previous link | The old link is refused and changes nothing, the new one sets the password, and another user's link isn't affected |
+| TC-128: a reset link works only once | The second use is refused, the first new password still works, and the person stays signed in |
+| TC-130: forgot password answers the same for an unknown email | `POST /api/auth/forgot-password` gives the same status, headers (except the date) and body. Only the known email gets a link, and nothing is printed for the unknown one. The page shows the same message |
+| TC-223: extra fields on a study item are ignored | `PATCH /api/subsections/:id?part=` saves the note only. Nothing else changes in either part, or for another user |
+| TC-225: an expired session counts as signed out | An expired cookie and an expired app token are refused by `GET /api/regulations?part=`, `POST /api/regulations?part=`, `PATCH /api/regulations/:id?part=` and `PATCH /api/subsections/:id?part=`, and nothing changes. The other session still works. A session is stored to last 7 days, and works with a minute left |
+| TC-235: a reset link expires after 30 minutes | A link is stored to last 30 minutes and works with a minute left. Expired, it is refused, the password doesn't change and the person stays signed in |
+
+The scenarios were strengthened first. TC-127, TC-128 and TC-235 are P0 and marked `smoke`. Real reset links are read from the test server's log (`tests/support/server_log.py`), because the app has no email and the database stores only a hash. The six scenarios are 21 test cases. The non-device suite has 128 passes and 3 expected failures. The device tests weren't part of the bug runs, but passed in the full run below.
+
+### Deliberate bugs
+
+| When | Caught | Missed |
+|---|---|---|
+| Baseline | 3 of 23 | 20 of 23 |
+| Before the new tests | 15 of 23 | 8 of 23 |
+| After the new tests | 21 of 23 | 2 of 23 (TD-02-1 and API-04-1) |
+
+All 23 were rerun. The other bugs below are reported separately. Each was run against the whole suite, without the device tests.
+
+| Bug | Predicted without the new tests | Without the new tests | With the new tests |
+|---|---|---|---|
+| SEC-02-1: an expired session still works | Missed | Missed | Caught by TC-225 |
+| TD-02-2: a reset link never expires | Missed | Missed | Caught by TC-235 |
+| TD-04-1: a reset link can be used more than once | Missed | Missed | Caught by TC-128 |
+| TD-05-1: asking for a new link doesn't cancel the old one | Missed | Missed | Caught by TC-127 |
+| SEC-01-2: an unknown email gets a different answer | Missed | Missed | Caught by TC-130 |
+| SEC-03-2: a study item's title can be changed | Missed | Missed | Caught by TC-223 |
+| An expired app token still works | Missed | Missed | Caught by TC-225 |
+| An expired session can't read, but can save | Missed | Missed | Caught by TC-225 |
+| Sessions are stored to last 70 days | Missed | Missed | Caught by TC-225 |
+| Finding one expired session signs the person out everywhere | Missed | Missed | Caught by TC-225 |
+| A reset link lasts 24 hours | Missed | Missed | Caught by TC-235 |
+| An expired link is refused, but the password changes anyway | Missed | Missed | Caught by TC-235 |
+| A new link cancels every user's links | Missed | Missed | Caught by TC-127 |
+| The answer for an unknown email has an extra header | Missed | Missed | Caught by TC-130 |
+| A study item's code can be changed | Missed | Missed | Caught by TC-223 |
+| Control 1: a valid reset link is refused | Caught by TC-126 | Caught by TC-126 and TC-206 | Caught by TC-126, TC-127, TC-128, TC-206 and TC-235 |
+| Control 2: API-03-1, a reset doesn't save the new password | Caught by TC-126 | Caught by TC-126 | Caught by TC-126, TC-127, TC-128 and TC-235 |
+
+All 17 predictions of caught or missed were right. The prediction for control 1 named one of the two tests. These bugs were chosen where there was known to be no test, so none of this is a general detection rate.
+
+### Extra bugs
+
+Chosen after the new checks were written, with predictions for the suite without and with the new tests. All eight predictions were right.
+
+| Extra bug | Without the new tests | With the new tests |
+|---|---|---|
+| 1: an extra field can move a study item to another section | Missed | Caught by TC-223 |
+| 2: an expired session still opens the tracker page | Missed | Caught by TC-225 |
+| 3: an expired reset link is refused, but signs the person out | Missed | Caught by TC-235 |
+| 4: asking for a link prints an unknown email in the server's output | Missed | Caught by TC-130 |
+| 5: every use of a session makes it last another 7 days | Missed | **Still missed.** No test reads the stored expiry again after the session is used |
+| 6: a reset link works for 5 minutes after it expires | Missed | Caught by TC-235 |
+| 7: a session works for 30 seconds after it expires | Missed | **Still missed.** TC-225 uses a margin of a minute, which TD-02 accepts |
+| 8: asking for a link takes half a second longer for a known email | Missed | **Still missed.** Response time isn't checked, because a fixed limit would fail at random |
+
+### Scores
+
+| What was counted | Baseline | Before the new tests | After |
+|---|---|---|---|
+| Deliberate bugs that made at least one non-device test fail | 3 of 23 | 15 of 23 | 21 of 23 |
+| SEC-01: sign-in and password protections that a test fully proves | 2 of 12 | 7 of 12 | 8 of 12 |
+| SEC-02: protections about staying signed in or being signed out that a test fully proves | 5 of 12 | 6 of 12 | 7 of 12 |
+| SEC-03: protections that stop people or other websites from reaching or changing what they shouldn't, which a test fully proves | 6 of 15, corrected from 7 | 9 of 15 | 10 of 15 |
+| API-02: kinds of response whose fields and types are fully checked | 6 of 13 | 8 of 13 | 9 of 13 |
+| API-03: actions where a test proves what changed and what didn't | 8 of 16 | 14 of 16 | 15 of 16 |
+| API-04: error responses that a test fully checks | 7 of 28 | 8 of 28 | 8 of 28. The refused reset link is now partly checked; a malformed or made-up link (TC-310) remains |
+| TD-01: groups of input values tested | 22 of 49 | 24 of 49 | 26 of 49 |
+| TD-02: limits where both sides are tested | 1 of 16 | Not measured | 3 of 16 |
+| TD-04: things that change state where every listed move is tested | 1 of 7 | Not measured | 2 of 7 |
+| TD-04: moves tested | 21 of 38 | Not measured | 27 of 38, including one move proven by the earlier sign-in improvements |
+| TD-05: P0 scenarios with a test | 23 of 23 | 23 of 27 | 26 of 27. TC-234 has no test |
+
+No baseline score needed correcting. The TD-04 request for a link counts as tested because TC-127 asks for real links and uses them; the page journey in TC-014 stays untested.
+
+The files are `extra_sessions_links.py`, `results-sessions-links-*.json` and `results-after-group-1.json`, in `docs/evidence/bugs/`. In the last one, "expected" is the expectation for the baseline.
+
+## Result with the six new tests
+
+Run on 30 November 2026 at 13:07, with the device tests, before the new tests were committed.
+
+| Tests | Passed | Failed as expected | Failed | Time |
+|---|---|---|---|---|
+| API tests | 101 of 104 | 3 | 0 | 8.0 s |
+| Component tests | 19 of 19 | 0 | 0 | 5.0 s |
+| E2E tests | 8 of 8 | 0 | 0 | 2.9 s |
+| Android device test (TC-023) | 1 of 1 | 0 | 0 | 51.7 s |
+| iOS device test (TC-022) | 1 of 1 | 0 | 0 | 46.5 s |
+| **All pytest tests** | **130 of 133** | **3** | **0** | **114.2 s** |
+
+The 6 Flutter unit tests, Ruff and the Flutter analysis also passed. The Locust load tests weren't run.

@@ -1,8 +1,19 @@
+import re
 import secrets
+import time
 
 import pytest
 
-from tests.support.regulations import create_section, find_section, find_subsection, get_sections, patch_subsection
+from tests.support.regulations import (
+    create_section,
+    find_section,
+    find_subsection,
+    get_sections,
+    patch_subsection,
+    with_item_changed,
+)
+from tests.support.shapes import check_study_item, json_of
+from tests.support.users import sign_in
 
 SIGN_IN_REQUIRED = {"error": "Sign in required."}
 
@@ -131,3 +142,96 @@ def test_tc_222_extra_fields_cant_unlock_or_move_a_section(api):
     assert part_91[custom["id"]]["regulation"] == "y"
     assert part_91[custom["id"]]["isLocked"] is False
     assert custom["id"] not in {section["id"] for section in get_sections(api, "61")}
+
+
+@pytest.mark.parametrize("section_owner", ["the user's own", "another user's"])
+def test_tc_223_extra_fields_on_a_subsection_are_ignored(api, other_user, section_owner):
+    before = {part: get_sections(api, part) for part in ("61", "91")}
+    others_before = get_sections(other_user["api"], "91")
+    item = find_subsection(before["91"], "91.103(a)")
+    target = find_section(before["91"] if section_owner == "the user's own" else others_before, "91.3")
+
+    res = api.patch(f"/api/subsections/{item['id']}?part=91", data={
+        "notes": "n", "title": "x", "code": "z", "regulation_id": target["id"], "part": "61", "id": item["id"] + 1, "user_id": 1,
+    })
+
+    saved = json_of(res)
+    check_study_item(saved)
+    assert saved == {**item, "notes": "n"}
+    assert get_sections(api, "91") == with_item_changed(before["91"], item["id"], notes="n")
+    assert get_sections(api, "61") == before["61"]
+    assert get_sections(other_user["api"], "91") == others_before
+
+
+WEEK_MS = 7 * 24 * 60 * 60 * 1000
+MINUTE_MS = 60_000
+
+
+@pytest.fixture
+def replay(new_client, fresh_user):
+    """Signs fresh_user in and returns the session token with a client that sends it by hand, as a cookie or an app token."""
+
+    def start(kind):
+        client = new_client()
+        if kind == "cookie":
+            res = sign_in(client, fresh_user["username"], fresh_user["password"])
+            token = re.match(r"study_session=([0-9a-f]{64});", res.headers["set-cookie"])[1]
+            return token, new_client(extra_http_headers={"Cookie": f"study_session={token}"})
+        res = client.post("/api/auth/login", headers={"X-Far-Notes-Client": "app"},
+                          data={"username": fresh_user["username"], "password": fresh_user["password"]})
+        assert res.status == 200, res.text()
+        token = res.json()["token"]
+        return token, new_client(extra_http_headers={"Authorization": f"Bearer {token}"})
+
+    return start
+
+
+# Each request would succeed with a working session: (the request, given a client, the user's own section and its item)
+REGULATION_CALLS = {
+    "GET /api/regulations": lambda client, section: client.get("/api/regulations?part=91"),
+    "POST /api/regulations": lambda client, section: client.post("/api/regulations?part=91", data={"regulation": "91.997 — x"}),
+    "PATCH /api/regulations/:id": lambda client, section: client.patch(
+        f"/api/regulations/{section['id']}?part=91", data={"regulation": "91.996 — x"}),
+    "PATCH /api/subsections/:id": lambda client, section: patch_subsection(
+        client, "91", section["subsections"][0]["id"], covered=True, notes="x"),
+}
+
+
+@pytest.mark.parametrize("kind", ["cookie", "app token"])
+@pytest.mark.parametrize("call", REGULATION_CALLS)
+def test_tc_225_an_expired_session_counts_as_signed_out(api, replay, test_db, call, kind):
+    section = create_section(api, "91", "91.998 — Mine")
+    token, client = replay(kind)
+    test_db.set_session_expiry(token, MINUTE_MS)
+    assert client.get("/api/regulations?part=91").status == 200   # control: it works with a minute left
+    before = get_sections(api, "91")
+
+    test_db.set_session_expiry(token, -MINUTE_MS)
+    res = REGULATION_CALLS[call](client, section)
+
+    assert res.status == 401
+    assert res.json() == SIGN_IN_REQUIRED
+    assert test_db.session_expiry(token) is None, "the expired session wasn't deleted"
+    # The person's other session still works, and nothing changed.
+    assert get_sections(api, "91") == before
+
+
+def test_tc_225_an_expired_session_is_sent_to_sign_in(replay, test_db):
+    token, client = replay("cookie")
+    assert client.get("/", max_redirects=0).status == 200   # control
+    test_db.set_session_expiry(token, -MINUTE_MS)
+
+    res = client.get("/", max_redirects=0)
+
+    assert res.status == 302
+    assert res.headers["location"] == "/login"
+    assert test_db.session_expiry(token) is None, "the expired session wasn't deleted"
+
+
+@pytest.mark.parametrize("kind", ["cookie", "app token"])
+def test_tc_225_a_session_is_stored_to_last_7_days(replay, test_db, kind):
+    earliest = int(time.time() * 1000) + WEEK_MS
+    token, _ = replay(kind)
+    latest = int(time.time() * 1000) + WEEK_MS
+
+    assert earliest <= test_db.session_expiry(token) <= latest

@@ -775,11 +775,13 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 1. Request a reset (token T1).
 2. Request another reset (token T2).
 3. Reset with T1.
-4. Reset with T2.
+4. Reset with T2 and a different new password.
 
 **Expected Results**:
-- T1 returns 400 "This reset link is invalid or has expired. Request a new one."
-- T2 returns 200.
+- Steps 1 and 2 return 200 with the message in TC-130, and T1 and T2 are different.
+- T1 returns 400 "This reset link is invalid or has expired. Request a new one." The old password still works, and T1's doesn't.
+- T2 returns 200 `{ passwordUpdated: true }`. Its new password works, and the old one doesn't.
+- Another user's reset link still works.
 
 **Business Rule**: server.js › forgot-password deletes earlier resets for the user
 **Suggested Layer**: API
@@ -794,7 +796,8 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 
 **Expected Results**:
 - The second call returns 400 "This reset link is invalid or has expired. Request a new one."
-- The first new password still works.
+- The first new password still works. The second one and the original one don't.
+- A session started with the first new password stays signed in.
 
 **Business Rule**: business-rules.md › Accounts: one-time reset link
 **Suggested Layer**: API
@@ -815,12 +818,12 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Priority**: P1
 **Preconditions**: None.
 **Steps**:
-1. Submit "Request reset link" with `nobody_<random>@test.com`.
+1. Submit "Request reset link" with `nobody_<random>@test.com`, and again with a registered email address.
 
 **Expected Results**:
-- 200 with the same message as for a real account.
+- Both return 200 with the same headers, except the date, and the same body: `{ message: "If an account matches that address, a reset link is available in the local server terminal." }`.
 - The UI shows the same success text.
-- Nothing is printed to the console.
+- The registered address gets one reset link. The unknown one creates none, and nothing is printed to the console for it.
 
 **Business Rule**: business-rules.md › Forgot password never reveals whether the account exists
 **Suggested Layer**: E2E
@@ -1187,9 +1190,9 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Priority**: P1
 **Preconditions**: A fresh user.
 **Steps**:
-1. `PATCH /api/subsections/<91.103(a)>?part=91` with `{ "notes": "n", "title": "x", "code": "z", "regulation_id": 1 }`.
+1. `PATCH /api/subsections/<91.103(a)>?part=91` with `{ "notes": "n" }` and these extra fields: `title`, `code`, `part`, `id`, `user_id`, and `regulation_id`, set first to another section of the same user and then to another user's section.
 
-**Expected Results**: 200. Only the notes change, and the title, code and parent stay the same.
+**Expected Results**: 200, and the response is the complete study item with only the notes changed. Nothing else changes in either part, or in the other user's list.
 **Business Rule**: api-reference.md › PATCH subsections accepts covered, date and notes only
 **Suggested Layer**: API
 
@@ -1207,14 +1210,17 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 ### TC-225: An expired session counts as signed out [Manual/Setup-heavy]
 **Category**: Security
 **Priority**: P1
-**Preconditions**: A fresh user, signed in. You can edit the database.
+**Preconditions**: A fresh user, signed in twice. You can edit the database.
 **Steps**:
-1. Set this user's `sessions.expires_at` to a past time.
-2. Reload `/`.
+1. Read the stored `sessions.expires_at` after signing in on the website, and after signing in as the app.
+2. Set one session's `expires_at` to 1 minute in the future and use it.
+3. Set it to 1 minute in the past and use it again. Do this for the website's cookie and for the app's token, with each of `GET /api/regulations`, `POST /api/regulations`, `PATCH /api/regulations/:id` and `PATCH /api/subsections/:id`, and for `/` with the cookie.
 
 **Expected Results**:
-- The page redirects to `/login`.
-- The session row is deleted.
+- Step 1: `expires_at` is 7 days from now, allowing a few seconds.
+- Step 2: the session works.
+- Step 3: each API call returns 401 "Sign in required." and changes nothing, and `/` redirects to `/login`. The session row is deleted.
+- The user's other session still works.
 
 **Business Rule**: data-models.md › sessions: expired rows are removed when found
 **Suggested Layer**: E2E
