@@ -61,14 +61,19 @@ def test_tc_203_another_users_subsection_cant_be_changed(api, other_user):
 
 
 @pytest.mark.smoke
-def test_tc_204_another_users_section_heading_cant_be_changed(api, other_user):
-    u1_section = create_section(api, "91", "91.999 — U1 private topic")
+@pytest.mark.parametrize("number, locked", [("91.999", False), ("91.103", True)], ids=["added", "locked"])
+def test_tc_204_another_users_section_heading_cant_be_changed(api, other_user, number, locked):
+    create_section(api, "91", "91.999 — U1 private topic")
+    u1_section = find_section(get_sections(api, "91"), number)
+    assert u1_section["isLocked"] is locked   # control
 
     res = other_user["api"].patch(f"/api/regulations/{u1_section['id']}?part=91", data={"regulation": "pwned"})
 
+    # 404 for the locked section too: a 403 would reveal that it exists.
     assert res.status == 404
     assert res.json() == {"error": "Regulation not found."}
-    assert find_section(get_sections(api, "91"), "91.999")["regulation"] == "91.999 — U1 private topic"
+    after = {section["id"]: section for section in get_sections(api, "91")}
+    assert after[u1_section["id"]] == u1_section
 
 
 @pytest.mark.smoke
