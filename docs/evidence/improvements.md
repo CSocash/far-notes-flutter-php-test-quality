@@ -18,6 +18,8 @@ The scores count how much of what each rule asks for the tests really check.
 | **TD-01:** inputs where every group of values is tested | A whole kind of input, such as an empty password, can go untested | 13 inputs |
 | **CODE-03:** properties of test labels that are right across the suite | A wrong label can leave tests out, or hide a known bug that has been fixed | 7 properties |
 | **SEC-04:** places where harmful input is proven to be handled as plain text | Text typed by one person could run as a command or script | 10 places |
+| **TD-03:** decisions where every combination that matters is tested | A combination no test tries can behave wrongly unnoticed | 7 decisions |
+| **CODE-02:** properties of how tests use lists of inputs that are right across the suite | Repeated or badly named cases can look like more testing than there is | 6 properties |
 | **TD-06:** scenarios with a test, where the test checks every expected result written in the scenario | A test can pass while ignoring part of what its scenario promises | 57 scenarios |
 
 - **"11 of 16"** means that 11 of the 16 are fully checked, and the other 5 are only partly checked or not checked at all. It doesn't mean that 5 tests fail.
@@ -74,7 +76,7 @@ In `results-after-tc-126-and-206.json`, "expected" is the expectation for the ba
 | API-03: actions where a test proves what changed and what didn't | 8 of 16 actions fully checked | 11 of 16 actions fully checked | Setting a new password from a link, when allowed and when refused, and a refused request for a reset link |
 | SEC-01: sign-in and password protections that a test fully proves | 2 of 12 protections proven | 3 of 12 protections proven | A person's old password stops working after a reset |
 | SEC-02: protections about staying signed in or being signed out that a test fully proves | 5 of 12 protections proven | 6 of 12 protections proven | A reset ends all of that person's sessions, including the app's, and nobody else's |
-| SEC-03: protections that stop people or other websites from reaching or changing what they shouldn't, which a test fully proves | 7 of 15 protections proven | 8 of 15 protections proven | Another website can't make any of the eight kinds of change, including asking for a reset link or setting a new password |
+| SEC-03: protections that stop people or other websites from reaching or changing what they shouldn't, which a test fully proves | 6 of 15 protections proven, corrected from 7 | 7 of 15 protections proven, corrected from 8 | Another website can't make any of the eight kinds of change, including asking for a reset link or setting a new password |
 | TD-06: scenarios where the test checks every expected result | 53 of 57 scenarios fully checked | 54 of 57 scenarios fully checked | TC-206 now checks that all eight refused requests have no effect |
 
 Scored by AI from reading the code, like the baseline.
@@ -161,3 +163,40 @@ The non-device suite has 97 passes and 3 expected failures. 9 of the 23 delibera
 | SEC-04: places where harmful input is proven to be handled as plain text | 2 of 10, corrected from 3 | 2 of 10 | 3 of 10 |
 
 `extra_sign_in.py` now has 10 extra bugs: the 8 above, SQL injection, and a problem with spaces around the username. Run against the seven sign-in tests, the originals caught 1 (through TC-213's cookie check) and the improved ones caught all 10. The bugs were chosen after seeing the tests, so they aren't a fair sample.
+
+## 4. TC-204 and TC-221 (29 November 2026)
+
+This time the bugs were run against the original tests **before** they were changed, because TC-213 had shown that reading a test isn't enough.
+
+| Test | Before | Now |
+|---|---|---|
+| TC-204: another user's section heading can't be changed | Tried only a section the other user added | Tries an added and a locked section as separate cases. Each must give 404 "Regulation not found." and leave the owner's whole section unchanged |
+| TC-221: only allowlisted files are served | 20 runs, 4 of which repeated another case because Playwright rewrote paths containing `..`. Checked the status and the message | 26 different runs, with paths sent exactly as written. Also checks the content type, that the session works in signed-in runs, and that the test database exists |
+
+The non-device suite has 104 passes and 3 expected failures. The device tests weren't rerun, because no app or device test code changed.
+
+| Bug | Predicted for the original tests | Original tests | Improved tests |
+|---|---|---|---|
+| SEC-03-1: another user's locked section answers 403 instead of 404 | Missed | Missed | Caught by TC-204's locked case |
+| SEC-04-1: a path containing `..` sends the server's own file | Missed | Missed | Caught by TC-221 |
+| A signed-in user can rename another user's locked section | Missed | Missed | Caught by TC-204's locked case |
+| Any `.sqlite` file that exists can be downloaded | Missed | Missed | Caught by TC-221's test database case |
+| Only `/%2e%2e/` paths get through | Missed | Missed | Caught by TC-221 |
+| A signed-in user can rename another user's added section | Caught | Caught | Caught by TC-204 |
+| A refused rename of another user's added section still saves the new heading | Caught | Caught | Caught by TC-204 |
+| Any file in `backend` can be downloaded, but only when signed in | Caught | Caught | Caught by TC-221 |
+| Only `..` after an allowed page gets through, such as `/login/../` | Not predicted: added after TC-221 was changed, to prove that new path | Missed | Caught by TC-221 |
+
+All eight predictions were right. Except for SEC-03-1 and SEC-04-1, which were run against the whole suite, these bugs were run against TC-204 and TC-221 only (`docs/evidence/bugs/extra_access.py`).
+
+| What was counted | Baseline | Before this fix | After |
+|---|---|---|---|
+| Deliberate bugs that made at least one non-device test fail | 3 of 23 | 9 of 23 | 11 of 23 |
+| SEC-03: protections that stop people or other websites from reaching or changing what they shouldn't, which a test fully proves | 6 of 15, corrected from 7 | 7 of 15, corrected from 8 | 9 of 15 |
+| SEC-04: places where harmful input is proven to be handled safely | 2 of 10 | 3 of 10 | 4 of 10 |
+| TD-03: decisions where every combination that matters is tested | 2 of 7 | 2 of 7 | 3 of 7 |
+| CODE-02: properties of how tests use lists of inputs that are right across the suite | 1 of 6 | 1 of 6 | 2 of 6 |
+
+**SEC-03 corrected:** "The server's own files are never sent to a visitor" was scored "Meets" at baseline, but TC-221 missed the `.sqlite` bug.
+
+TC-221's `/data/part91.sqlite` and `/.git/config` cases prove nothing where those files don't exist. They were kept for copies that have them.

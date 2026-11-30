@@ -905,13 +905,14 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 ### TC-204: Another user's section heading can't be changed
 **Category**: Security
 **Priority**: P0
-**Preconditions**: U1 has a custom section with id R.
+**Preconditions**: U1 has a custom section with id R, and the locked section 91.103 with id L.
 **Steps**:
 1. As U2, `PATCH /api/regulations/R?part=91` with `{ "regulation": "pwned" }`.
+2. As U2, `PATCH /api/regulations/L?part=91` with `{ "regulation": "pwned" }`.
 
 **Expected Results**:
-- 404 "Regulation not found."
-- U1's heading is unchanged.
+- Each returns 404 "Regulation not found." A 403 for the locked section would reveal that it exists.
+- U1's headings are unchanged.
 
 **Business Rule**: business-rules.md › Accounts and isolation
 **Suggested Layer**: API
@@ -1142,7 +1143,7 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 ### TC-221: Only allowlisted files are served
 **Category**: Security
 **Priority**: P0
-**Preconditions**: A fresh user, signed in. Repeat while signed out.
+**Preconditions**: A fresh user, signed in. Repeat while signed out. Each path is sent exactly as written: Playwright and browsers rewrite paths containing `..`.
 **Steps**: Request each of these:
 1. `/backend/router.php`
 2. `/backend/database.php`
@@ -1154,8 +1155,11 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 8. `/../backend/router.php`
 9. `/%2e%2e/backend/router.php`
 10. `/.git/config`
+11. `/..%2fbackend/router.php`
+12. `/login/../backend/router.php`
+13. `/.test-data/far-notes-test.sqlite`, the test database, which exists while the tests run. 7 and 10 may be missing from a copy of the project, where a 404 proves nothing.
 
-**Expected Results**: Each returns 404 `{ error: "Not found." }` and never the file contents.
+**Expected Results**: Each returns 404 `{ error: "Not found." }` as JSON, and never the file contents.
 **Business Rule**: SKILL.md › Architecture: serveStatic allowlist
 **Suggested Layer**: API
 
