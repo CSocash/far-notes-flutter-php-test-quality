@@ -1042,8 +1042,9 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Preconditions**: At least one account exists.
 **Steps**:
 1. Log in with username `' OR '1'='1' --` and any password.
+2. Log in with username `nobody' OR username = '<that account's username>' --` and that account's **right** password. If the text were run as SQL, this would sign in; a wrong password would be refused either way.
 
-**Expected Results**: 401 "Username or password is incorrect.", with no session and no server error.
+**Expected Results**: Each returns 401 "Username or password is incorrect.", with no cookie and no server error. The person is still signed out.
 **Business Rule**: server.js › parameterized queries
 **Suggested Layer**: API
 
@@ -2111,7 +2112,7 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Steps**:
 1. Sign in with "  pilot_f  " and the correct password.
 
-**Expected Results**: Sign-in succeeds.
+**Expected Results**: Sign-in succeeds: 200 with the username "pilot_f" (no spaces) and a session cookie, and the session belongs to that user and opens the regulations.
 **Business Rule**: login.js and server.js trim the identifier
 **Suggested Layer**: E2E
 

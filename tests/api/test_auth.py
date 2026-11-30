@@ -68,14 +68,21 @@ def test_tc_129_the_session_cookie_lasts_7_days(request_context, fresh_user):
 
 @pytest.mark.smoke
 def test_tc_213_sql_injection_in_the_login_identifier_fails(request_context, fresh_user):
-    # fresh_user guarantees at least one account exists for the injection to target.
-    assert fresh_user["username"]
-
     res = login(request_context, "' OR '1'='1' --", "anything at all here")
 
-    assert res.status == 401
-    assert res.json() == BAD_CREDENTIALS
-    assert "set-cookie" not in res.headers
+    assert_refused(request_context, res)
+
+
+@pytest.mark.smoke
+def test_tc_213_sql_in_the_login_identifier_is_not_run(request_context, fresh_user):
+    # The right password: if the SQL ran, it would find fresh_user and sign in. A wrong password is refused either way.
+    identifier = f"nobody' OR username = '{fresh_user['username']}' --"
+
+    res = login(request_context, identifier, fresh_user["password"])
+
+    assert_refused(request_context, res)
+    # Control: the same password signs this account in.
+    sign_in(request_context, fresh_user["username"], fresh_user["password"])
 
 
 def test_tc_215_login_errors_dont_reveal_whether_an_account_exists(request_context, fresh_user, record_property):
@@ -147,8 +154,7 @@ def test_tc_406_passwords_are_not_trimmed(request_context, almost):
 def test_tc_427_the_login_identifier_is_trimmed(request_context, fresh_user):
     res = login(request_context, f"  {fresh_user['username']}  ", fresh_user["password"])
 
-    assert res.status == 200
-    assert res.json() == {"username": fresh_user["username"]}
+    assert_signed_in(request_context, res, fresh_user)
 
 
 @pytest.mark.smoke
