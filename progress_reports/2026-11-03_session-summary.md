@@ -179,4 +179,4 @@ Prompted by a warning that Playwright's bundled Chromium lags behind Chrome's se
 | 10 | `CLAUDE.md`: the dev-server guard and offline test browsers |
 | 11 | Appium bound to this Mac, and this update to the summary |
 
-The full transcript is in `~/.claude/projects/-Users-conniesocash-Documents-Programming-Playwright-Projects-far-notes-playwright-agentic/64d184f2-4e5e-43b6-a05c-daa3243caf7c.jsonl`. Resume the session with `claude --resume` and pick `agentic_development_UI_API_Mobile`.
+The full transcript is in the project's folder under `~/.claude/projects`, as `64d184f2-4e5e-43b6-a05c-daa3243caf7c.jsonl`. Resume the session with `claude --resume` and pick `agentic_development_UI_API_Mobile`.

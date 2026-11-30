@@ -35,10 +35,10 @@ Locust is kept out of `requirements-dev.txt`, because CI doesn't need it:
 
 ## 3. Running it
 
-**Run every command from the project folder.** Keep the quotes, because the path has a space in it:
+**Run every command from the project folder.** Keep the quotes if the path has a space in it:
 
 ```bash
-cd "/Users/conniesocash/Documents/Programming/Playwright Projects/far-notes-playwright-agentic"
+cd "/path/to/your/copy of the project"
 ```
 
 **Terminal 1: start a throwaway server.** Never load test port 3000, which writes to the real `data/part91.sqlite`.
@@ -71,7 +71,7 @@ Each run adds `load_...` accounts to `.test-data/load.sqlite`. Delete that file 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `npm error enoent Could not read package.json: ... /Users/conniesocash/package.json` | The command ran from the home folder, not the project | `cd` into the project first (see above) |
+| `npm error enoent Could not read package.json: ... <your home folder>/package.json` | The command ran from the home folder, not the project | `cd` into the project first (see above) |
 | `register` / `login` show 429s | Rate limiting is on | Restart the server with `FAR_NOTES_DISABLE_RATE_LIMIT=1` |
 
 ## 4. The script, line by line
