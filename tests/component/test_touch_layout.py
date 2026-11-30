@@ -149,6 +149,7 @@ def test_tc_524_on_a_phone_each_study_item_is_a_card_that_fits_the_screen(iphone
     assert abs(covered["y"] - notes["y"]) < 20
 
 
+HTML_ERROR = '<img src=x onerror="window.__xss=1">Disk full'
 COVERED_BY = """([y]) => [40, 200, 360].map((x) => {
   const element = document.elementFromPoint(x, y);
   return element === document.body ? "body" : element.tagName.toLowerCase() + "." + element.className;
@@ -163,7 +164,7 @@ def test_tc_525_scrolled_content_never_shows_behind_the_status_bar_or_home_indic
     mock_signed_in(phone)
     mock_regulations(phone, {"91": many_items(40)})
     # A failed save is the quickest way to show a toast.
-    phone.route(re.compile(r"/api/subsections/\d+\?part="), lambda route: route.fulfill(status=500, json={"error": "Disk full"}))
+    phone.route(re.compile(r"/api/subsections/\d+\?part="), lambda route: route.fulfill(status=500, json={"error": HTML_ERROR}))
     phone.goto("/")
     phone.get_by_text("Connected to SQLite").wait_for()
     TrackerPage(phone).expand_all.click()
@@ -176,7 +177,9 @@ def test_tc_525_scrolled_content_never_shows_behind_the_status_bar_or_home_indic
 
     phone.get_by_role("checkbox").nth(20).check(force=True)    # the input is visually hidden behind its checkmark
     toast = phone.get_by_role("status")
-    expect(toast).to_have_text("Could not save study item: Disk full")
+    expect(toast).to_have_text(f"Could not save study item: {HTML_ERROR}")   # as text, not as an image
+    expect(toast.locator("img")).to_have_count(0)
+    assert phone.evaluate("window.__xss") is None
     expect(toast).to_have_css("opacity", "1")
     box = toast.bounding_box()
     assert box["y"] + box["height"] <= height - IPHONE_SAFE_AREA["bottom"]
