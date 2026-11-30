@@ -471,7 +471,7 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 **Business Rule**: business-rules.md › No deletion
 **Suggested Layer**: API
 
-### TC-106: Add section resets the filter and search (heading input is not focused)
+### TC-106: Add section resets the filter and search, and focuses the heading input
 **Category**: Business Rule
 **Priority**: P2
 **Preconditions**: A fresh user. "Covered" filter is active and the search box contains "zzz".
@@ -482,10 +482,11 @@ Generated with the `create-scenarios` skill from the `far-notes-domain` skill (`
 - The "All" filter is active.
 - The search box is empty.
 - All 248 items are shown.
-- The new section's heading input is **not** visible and does **not** have focus. `addRegulation` calls `focus()` on an input that still has the `hidden` attribute, so nothing happens. The user has to click "Edit" to type a heading. This contradicts business-rules.md and user-flows.md Flow #5; see Open questions.
+- The new section's heading input is visible and has focus, so the user can type a heading right away.
 
-**Business Rule**: business-rules.md › Add section (doc says the heading input gets focus; code doesn't do this)
+**Business Rule**: business-rules.md › Add section
 **Suggested Layer**: E2E
+**Known app bug**: the heading input stays hidden and doesn't get focus, because `addRegulation` calls `focus()` on a hidden input. The user has to click "Edit" first. See Open questions 11.
 
 ### TC-107: A new section has one "Entire section" item
 **Category**: Business Rule
@@ -2671,7 +2672,7 @@ Retired scenarios (TC-021) are not counted.
 8. **Wrong-part eCFR links** (TC-411). A `91.xxx` heading in the Part 61 list links to `part-61/section-91.xxx`. Should the link use the part from the section number, or should the heading be validated?
 9. **Concurrent edits** (TC-422). The last write wins silently across tabs and devices, with no conflict detection.
 10. **Progress caption wording** (TC-517). The static HTML says "0 of 0 sections covered", but the app always replaces it with "study items". The HTML text is never seen; it should probably be aligned.
-11. **Add section doesn't focus the heading input** (TC-106). `business-rules.md` and `user-flows.md` Flow #5 say the new heading input gets focus so the user can type right away. In the code, the input still has the `hidden` attribute when `focus()` is called, so nothing is focused and the new section shows only an "Edit" button with an empty heading. Fix the code (unhide the input and hide the link before focusing), or update the docs.
+11. **Known bug: Add section doesn't focus the heading input** (TC-106). `business-rules.md` and `user-flows.md` Flow #5 say the new heading input gets focus so the user can type right away. In the app, the input still has the `hidden` attribute when `addRegulation` calls `focus()`, so nothing happens: the new section shows only an "Edit" button and an empty heading. Checked in Chromium on 2026-11-30: after "+ Add section" the input was hidden and not focused, and after clicking "Edit" it was visible and focused. **Decided 2026-11-30:** the docs are right, so TC-106 follows them. The app isn't fixed, and TC-106 has no test yet.
 12. **Skill template conflict.** `create-scenarios/SKILL.md` contains two output formats: the `TC-<NNN>` template and the older `STUDY-03` example with a Positive/Negative/Edge summary. This file uses the `TC-<NNN>` template, which names this output path, and adapts the coverage summary to its 6 categories. Remove the older block from the skill to avoid confusion.
 13. **`/test-strategy` skill.** The skill says this file is used by `/test-strategy`, but no such skill exists in `.claude/skills/` yet.
 14. **Security scenarios at P1.** P0 is defined as security, data isolation or data loss, but 12 Security scenarios (such as TC-225) are P1. TC-127 and TC-128 were raised to P0 because a reset link gives full control of an account. Should the others be reviewed, or the definition narrowed?

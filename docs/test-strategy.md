@@ -50,7 +50,7 @@ Supporting checks add 2 Unit, 9 API, 2 Component. These are extra assertions ins
 | TC-103 | Patching a locked heading returns 403 | P0 | API → API | – | 2 | Server-enforced 403 |
 | TC-104 | Subsections of locked sections can still be edited | P1 | **E2E → API** | – | 2 | PATCH to a subsection under a locked section returns 200 and round-trips |
 | TC-105 | Sections and subsections can't be deleted | P2 | API → API | – | 2 | DELETE returns 404. The UI has no control to test |
-| TC-106 | Add section resets the filter and search (heading input is not focused) | P2 | **E2E → Component** | – | 4 | Filter and search reset, plus focus state (see the focus bug in Open Questions) |
+| TC-106 | Add section resets the filter and search, and focuses the heading input | P2 | **E2E → Component** | – | 4 | Filter and search reset, plus focus state (known app bug; see Open Questions 5) |
 | TC-107 | A new section has one "Entire section" item | P2 | **E2E → API** | – | 2 | POST response shape (one subsection with code "") |
 | TC-108 | Escape reverts a heading edit and saves the original | P1 | E2E → E2E | – | 5 | Escape revert must survive a reload: regression test for the app.js fix |
 | TC-109 | Escape on a brand-new section reverts it to empty | P2 | **E2E → Component** | – | 4 | Escape on an empty new heading sends PATCH with "". Persistence is covered by TC-108 |
@@ -337,6 +337,6 @@ Unit tests run with `node --test` and need no browser. API, component and E2E te
    - TC-415: date on an uncovered item
 
    If any is a bug to fix, its test should assert the fixed behavior and be marked `@pytest.mark.xfail(strict=True, reason=...)` until the fix lands.
-5. **Add-section focus bug** (carried from the scenario file). TC-106 asserts that the heading input does **not** get focus, which contradicts the domain docs. Fix the code first, so TC-106 asserts that it does get focus, or keep it as a documented known issue?
+5. **Add-section focus bug: decided (2026-11-30).** The docs are right, so TC-106 expects the heading input to get focus. The app doesn't do this yet. When TC-106 is automated, check the filter, search and item count in an ordinary test, and the focus in a separate test marked as an expected failure until the app is fixed.
 6. **Test language: decided (2026-10-27).** API, component and E2E tests are Python (pytest + pytest-playwright). Unit tests for the extracted JavaScript helpers stay on Node's built-in runner (`node --test tests/unit`). These are the only non-Python tests, and the 24 unit-layer scenarios keep their Unit assignment.
 7. **Browsers.** Chromium only to start? WebKit and Firefox could be added later for the component and E2E projects.

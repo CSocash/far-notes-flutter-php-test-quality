@@ -143,7 +143,7 @@ When the app's behavior differs from what the test expects, decide **which one i
 | Silent or ambiguous | Y | X | **Unclear requirement** | Don't guess. Add it to Open Questions and ask the user whether Y is intended. Keep the test as `@pytest.mark.skip(reason="FIXME: awaiting decision")` until it's decided |
 | X | Y | Y | **Test asserts the wrong behavior** (it locked in a bug) | Flag it. The test should assert X and be marked as an expected failure |
 
-4. Scenarios that are documented as asserting **current behavior** pass on today's behavior until the user decides otherwise. These are listed in the strategy's Open Questions, for example TC-207, TC-216, TC-220, TC-318, TC-411, TC-414, TC-415 and the TC-106 focus bug.
+4. Scenarios that are documented as asserting **current behavior** pass on today's behavior until the user decides otherwise. These are listed in the strategy's Open Questions, for example TC-207, TC-216, TC-220, TC-318, TC-411, TC-414 and TC-415.
 5. A doc change that affects **other** scenarios gets reported, so `/create-scenarios` and `/test-strategy` can be rerun.
 
 ## Output
